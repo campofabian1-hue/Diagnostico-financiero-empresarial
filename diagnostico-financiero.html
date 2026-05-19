@@ -478,7 +478,7 @@ const BMAP={
   // CASH
   cash:/efectivo|caja(?!\s+de\s+pens)|bancos?|disponible|tesoreri|cash|equivalentes?\s+de\s+(efectivo|caja)|efectivo\s+o\s+equivalentes|efectivo\s+al\s+final/i,
   investments:/inversiones?\s+(temp|corto|financ|cdts?)|cdt|titulos?\s+(de\s+)?valor|nota\s+\d|depositos?\s+a\s+termino/i,
-  receivables:/cuentas?\s+por\s+cobrar|clientes?|deudores?\s+(comerciales?|clientes?)|cartera(?!\s+colectiva)|receivabl|c\s*x\s*c|comerciales?\s+y\s+otras?\s+cuentas?\s+a\s+cobrar|cuentas?\s+comerciales?\s+por\s+cobrar/i,
+  receivables:/cuentas?\s+por\s+cobrar|clientes?|deudores?\s+(comerciales?|clientes?|varios)|cartera(?!\s+colectiva)|receivabl|c\s*x\s*c|comerciales?\s+y\s+otras?\s+cuentas?\s+a\s+cobrar|cuentas?\s+comerciales?\s+por\s+cobrar|anticipos?\s+y\s+avances|deudores/i,
   allowance:/provision.*incobr|deterioro.*(cartera|cuentas)|allowance|estimacion.*cuentas|incobrables/i,
   inventory:/inventario|existencia|stocks?|almacen|producto\s+(terminado|en\s+proceso)|materia\s+prima|mercancia(?!s?\s+vendidas?)/i,
   prepaid:/anticipos?|pagos?\s+anticipados?|prepaid|gastos\s+(anticipados?|diferidos?\s+cp)|activos?\s+diferidos?\s+cp/i,
@@ -490,7 +490,7 @@ const BMAP={
   ltInvestments:/inversiones?\s+(lp|largo|permanentes?|asociadas?|filiales?|subsidiarias?)|participaciones?|metodo\s+de\s+participacion/i,
   otherNCA:/otros?\s+activos?\s+(no\s+corrientes?|lp|largo)|activos?\s+diferidos?\s+lp|activos?\s+por\s+derecho|activos?\s+no\s+corrientes?\s+por\s+impuesto/i,
   shortDebt:/obligaciones?\s+(financieras?|bancarias?).*cp|creditos?\s+y\s+prestamos?\s+corrientes|creditos?.*cp|prestamos?.*corto|deuda.*cp|porcion\s+(corriente|cp).*deuda|short.term\s+debt|sobregiros?/i,
-  payables:/proveedores?|cuentas?\s+por\s+pagar|acreedores?\s+(comerciales?|varios)|accounts?\s+payabl|c\s*x\s*p|comerciales?\s+y\s+otras?\s+cuentas?\s+a\s+pagar|cuentas?\s+comerciales?\s+por\s+pagar/i,
+  payables:/proveedores?|cuentas?\s+por\s+pagar|acreedores?\s+(comerciales?|varios)|accounts?\s+payabl|c\s*x\s*p|comerciales?\s+y\s+otras?\s+cuentas?\s+a\s+pagar|cuentas?\s+comerciales?\s+por\s+pagar|costas?\s+y\s+gastos?\s+por\s+pagar/i,
   taxPayable:/impuestos?.*por\s+pagar|impuestos?\s+(corrientes?|diferidos?\s+cp)|obligaciones?\s+fiscales?|iva\s+por\s+pagar|retencion|pasivos?\s+corrientes?\s+por\s+impuesto/i,
   laborPayable:/obligaciones?\s+(laborales?|sociales?).*cp|beneficios?\s+empleados?.*cp|nomina\s+por\s+pagar|cesantias?|salarios?\s+por\s+pagar|prestaciones|provisiones?\s+y\s+beneficios?\s+para\s+los?\s+empleados/i,
   deferredRevCP:/ingresos?\s+(diferidos?|anticipados?|recibidos?\s+por\s+anticipado).*cp|anticipos?\s+de\s+clientes/i,
@@ -558,14 +558,30 @@ function parseSheet(sheet, isBalance){
   const result={};
   const totals={};
   let mapped=0;
-  const signSafeFields=['retainedEarnings','otherEq','fxGain','otherNonOp','netIncome'];
+  const signSafeFields=['retainedEarnings','otherEq','fxGain','otherNonOp','netIncome','taxes'];
+  const unmatched=[];
+  const matchLog=[];
   let lastField=null,lastC=null,lastP=null;
   let inCashFlow=false;
+  // Context tracking: detect section headers to classify unmatched rows
+  let currentSection='';
+  const sectionMap={
+    'activo corriente':'CA','activo no corriente':'NCA','activos corrientes':'CA','activos no corrientes':'NCA',
+    'pasivo corriente':'CL','pasivo no corriente':'NCL','pasivos corrientes':'CL','pasivos no corrientes':'NCL',
+    'patrimonio':'EQ','capital contable':'EQ','equity':'EQ',
+    'ingresos':'REV','revenue':'REV','costos':'COGS','cost':'COGS',
+    'gastos operacionales':'OPEX','gastos operativos':'OPEX','operating expenses':'OPEX',
+    'gastos no operacionales':'NONOP','otros ingresos':'NONOP','otros egresos':'NONOP',
+  };
   data.forEach(row=>{
     const label=String(row[0]||'').trim();
     if(!label) return;
     const tn=label.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim();
     if(/flujo\s+de\s+efectivo|cash\s+flow|estado\s+de\s+flujo/.test(tn)) inCashFlow=true;
+    // Detect section headers
+    for(const [key,sec] of Object.entries(sectionMap)){
+      if(tn.includes(key)){currentSection=sec;break;}
+    }
     for(const [tid,rx] of Object.entries(TMAP)){
       if(rx.test(tn)){
         totals[tid]={c:parseVal(row[1]),p:parseVal(row[2])};
@@ -574,12 +590,19 @@ function parseSheet(sheet, isBalance){
     }
     if(inCashFlow) return;
     const field=matchField(label,map);
-    if(!field) return;
     const cur=parseVal(row[1]);
     const pri=parseVal(row[2]);
+    if(!field){
+      // Only track unmatched if it has values and is not a section header or total label
+      if((cur!==0||pri!==0) && !/^(total|subtotal|sumas?\s+iguales)/i.test(tn)){
+        unmatched.push({label, c:cur, p:pri, section:currentSection});
+      }
+      return;
+    }
     const signSafe=signSafeFields.includes(field);
     const vc=signSafe?cur:Math.abs(cur);
     const vp=signSafe?pri:Math.abs(pri);
+    matchLog.push({label, field, c:vc, p:vp});
     if(result[field]!==undefined){
       if(field===lastField && vc===lastC && vp===lastP) return;
       const noAccum=['otherRevenue','netIncome','otherNonOp'];
@@ -592,7 +615,48 @@ function parseSheet(sheet, isBalance){
     }
     lastField=field; lastC=vc; lastP=vp;
   });
-  return {result,mapped,totals};
+  // --- AUTO-CLASSIFY UNMATCHED ROWS ---
+  // Route unmatched amounts to "Otros" buckets based on section context
+  const sectionToBucket={
+    CA:'otherCA', NCA:'otherNCA', CL:'otherCL', NCL:'otherNCL', EQ:'otherEq',
+    REV:'otherRevenue', COGS:'cogs', OPEX:'admin', NONOP:'otherNonOp'
+  };
+  unmatched.forEach(u=>{
+    const bucket=sectionToBucket[u.section];
+    if(bucket && (isBalance ? Object.keys(BMAP).includes(bucket) : Object.keys(PMAP).includes(bucket))){
+      const signSafe=signSafeFields.includes(bucket);
+      const vc=signSafe?u.c:Math.abs(u.c);
+      const vp=signSafe?u.p:Math.abs(u.p);
+      if(result[bucket]){result[bucket].c+=vc;result[bucket].p+=vp;}
+      else{result[bucket]={c:vc,p:vp};mapped++;}
+      u.routed=bucket;
+    }
+  });
+  // --- USE CLIENT TOTALS WHEN SUBCUENTA SUM DOESN'T MATCH ---
+  if(isBalance){
+    _reconcileTotal(result,totals,'totalCA',['cash','investments','receivables','inventory','prepaid','otherCA'],'otherCA',['allowance']);
+    _reconcileTotal(result,totals,'totalNCA',['ppe','intangibles','goodwill','ltInvestments','otherNCA'],'otherNCA',['accDepr']);
+    _reconcileTotal(result,totals,'totalCL',['shortDebt','payables','taxPayable','laborPayable','deferredRevCP','otherCL'],'otherCL',[]);
+    _reconcileTotal(result,totals,'totalNCL',['longDebt','deferredTax','pensionLiab','otherNCL'],'otherNCL',[]);
+    _reconcileTotal(result,totals,'totalEq',['capitalStock','premium','reserves','retainedEarnings','otherEq'],'otherEq',[]);
+  }
+  return {result,mapped,totals,unmatched,matchLog};
+}
+// Reconcile: if client total exists and subcuentas sum differs, put difference in "otros" bucket
+function _reconcileTotal(result,totals,totalKey,addFields,bucket,subFields){
+  if(!totals[totalKey]) return;
+  const clientTotal=totals[totalKey];
+  ['c','p'].forEach(per=>{
+    let sum=0;
+    addFields.forEach(f=>{sum+=(result[f]?result[f][per]:0);});
+    subFields.forEach(f=>{sum-=(result[f]?result[f][per]:0);});
+    const clientV=clientTotal[per]||0;
+    if(clientV!==0 && Math.abs(sum-clientV)>1){
+      const diff=clientV-sum;
+      if(!result[bucket]) result[bucket]={c:0,p:0};
+      result[bucket][per]+=diff;
+    }
+  });
 }
 
 function applyParsed(result, px, mapObj){
@@ -686,30 +750,37 @@ function processFile(file){
       Object.keys(BMAP).forEach(f=>{['c','p'].forEach(s=>{const e=document.getElementById(`bal-${f}-${s}`);if(e)e.value=0;});});
       Object.keys(PMAP).forEach(f=>{['c','p'].forEach(s=>{const e=document.getElementById(`pyg-${f}-${s}`);if(e)e.value=0;});});
 
+      // Collect all parse logs for report
+      let allUnmatched=[], allMatchLog=[];
       // Detect single-sheet layout (Balance + PYG on same sheet)
       if(balSheet && balSheet===pygSheet){
-        const {result,mapped,totals}=parseSheet(balSheet,true);
-        const {result:r2,mapped:m2,totals:t2}=parseSheet(balSheet,false);
+        const {result,mapped,totals,unmatched,matchLog}=parseSheet(balSheet,true);
+        const {result:r2,mapped:m2,totals:t2,unmatched:u2,matchLog:ml2}=parseSheet(balSheet,false);
         fillBalGaps(result,totals);
         Object.assign(totals,t2);
         fillPygGaps(r2,totals);
         applyParsed(result,'bal',BMAP);
         applyParsed(r2,'pyg',PMAP);
+        allUnmatched=unmatched.concat(u2); allMatchLog=matchLog.concat(ml2);
         msgs.push(`Hoja única: ${mapped} bal + ${m2} pyg mapeadas${Object.keys(totals).length?` + ${Object.keys(totals).length} subtotales`:''}`);
       } else {
         if(balSheet){
-          const {result,mapped,totals}=parseSheet(balSheet,true);
+          const {result,mapped,totals,unmatched,matchLog}=parseSheet(balSheet,true);
           fillBalGaps(result,totals);
           applyParsed(result,'bal',BMAP);
+          allUnmatched=allUnmatched.concat(unmatched); allMatchLog=allMatchLog.concat(matchLog);
           msgs.push(`Balance: ${mapped} cuentas mapeadas${Object.keys(totals).length?` + ${Object.keys(totals).length} subtotales`:''}`);
         }
         if(pygSheet){
-          const {result,mapped,totals}=parseSheet(pygSheet,false);
+          const {result,mapped,totals,unmatched,matchLog}=parseSheet(pygSheet,false);
           fillPygGaps(result,totals);
           applyParsed(result,'pyg',PMAP);
+          allUnmatched=allUnmatched.concat(unmatched); allMatchLog=allMatchLog.concat(matchLog);
           msgs.push(`P&G: ${mapped} cuentas mapeadas${Object.keys(totals).length?` + ${Object.keys(totals).length} subtotales`:''}`);
         }
       }
+      // Store parse report globally for user review
+      S.parseReport={matched:allMatchLog, unmatched:allUnmatched.filter(u=>!u.routed), routed:allUnmatched.filter(u=>u.routed)};
       recalc('bal','b'); recalc('pyg','p');
       // Multi-year: detect if there are >2 data columns
       S.years=[];
@@ -820,8 +891,19 @@ function processFile(file){
           }
         }
       }
-      document.getElementById('fileStatus').innerHTML=`✅ <strong>${file.name}</strong> — ${msgs.join(' · ')}. Analizando...`;
-      setTimeout(()=>{runAnalysis();document.getElementById('fileStatus').innerHTML=`✅ <strong>${file.name}</strong> — ${msgs.join(' · ')}. Análisis completo.`;},150);
+      // Build parse report button
+      const unmatchedCount=(S.parseReport?.unmatched||[]).length;
+      const routedCount=(S.parseReport?.routed||[]).length;
+      const matchedCount=(S.parseReport?.matched||[]).length;
+      let reportBtn='';
+      if(unmatchedCount>0||routedCount>0){
+        reportBtn=` <button onclick="showParseReport()" style="background:var(--warn);color:white;border:none;padding:4px 12px;border-radius:6px;font-size:11px;cursor:pointer;margin-left:8px">📋 Ver ${unmatchedCount} no reconocidas${routedCount>0?` + ${routedCount} auto-clasificadas`:''}</button>`;
+      }
+      document.getElementById('fileStatus').innerHTML=`✅ <strong>${file.name}</strong> — ${msgs.join(' · ')}.${reportBtn} Analizando...`;
+      setTimeout(()=>{
+        runAnalysis();
+        document.getElementById('fileStatus').innerHTML=`✅ <strong>${file.name}</strong> — ${matchedCount} cuentas mapeadas · ${msgs.join(' · ')}. Análisis completo.${reportBtn}`;
+      },150);
     }catch(err){
       document.getElementById('fileStatus').innerHTML=`❌ Error: ${err.message}`;
       console.error(err);
@@ -976,6 +1058,46 @@ function showValidation(allErrors, allWarnings){
   document.getElementById('validationAlert')?.scrollIntoView({behavior:'smooth',block:'start'});
 
   return allErrors.length===0; // true = can proceed, false = block
+}
+
+// ===================== PARSE REPORT MODAL =====================
+function showParseReport(){
+  const rp=S.parseReport; if(!rp) return;
+  let html='<div style="position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.6);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px" onclick="if(event.target===this)this.remove()" id="parseReportOverlay">';
+  html+='<div style="background:white;border-radius:16px;max-width:800px;width:100%;max-height:85vh;overflow-y:auto;padding:28px">';
+  html+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px"><h2 style="font-size:18px">📋 Reporte de Mapeo de Cuentas</h2><button onclick="document.getElementById(\'parseReportOverlay\').remove()" style="background:none;border:none;font-size:22px;cursor:pointer">&times;</button></div>';
+  // Matched accounts
+  html+='<details open><summary style="font-weight:600;color:var(--success);cursor:pointer;margin-bottom:8px">✅ Cuentas reconocidas ('+rp.matched.length+')</summary>';
+  html+='<table style="width:100%;font-size:12px;border-collapse:collapse;margin-bottom:16px"><tr style="background:#f0fdf4"><th style="text-align:left;padding:6px">Cuenta del archivo</th><th>→ Campo asignado</th><th style="text-align:right">Actual</th><th style="text-align:right">Anterior</th></tr>';
+  const fieldLabels=Object.assign({},
+    ...Object.keys(BMAP).map(k=>({[k]:BAL.find(r=>r.id===k)?.l||k})),
+    ...Object.keys(PMAP).map(k=>({[k]:PYG.find(r=>r.id===k)?.l||k}))
+  );
+  rp.matched.forEach(m=>{
+    html+=`<tr style="border-bottom:1px solid #eee"><td style="padding:4px 6px">${m.label}</td><td style="padding:4px 6px;color:var(--primary)">${fieldLabels[m.field]||m.field}</td><td style="text-align:right;padding:4px 6px">${fmt(m.c)}</td><td style="text-align:right;padding:4px 6px;color:var(--muted)">${fmt(m.p)}</td></tr>`;
+  });
+  html+='</table></details>';
+  // Auto-routed
+  if(rp.routed.length>0){
+    html+='<details open><summary style="font-weight:600;color:var(--primary);cursor:pointer;margin-bottom:8px">🔄 Auto-clasificadas por sección ('+rp.routed.length+')</summary>';
+    html+='<table style="width:100%;font-size:12px;border-collapse:collapse;margin-bottom:16px"><tr style="background:#eff6ff"><th style="text-align:left;padding:6px">Cuenta</th><th>→ Clasificada en</th><th style="text-align:right">Actual</th><th style="text-align:right">Anterior</th></tr>';
+    rp.routed.forEach(u=>{
+      html+=`<tr style="border-bottom:1px solid #eee"><td style="padding:4px 6px">${u.label}</td><td style="padding:4px 6px;color:var(--primary)">${fieldLabels[u.routed]||u.routed} (${u.section})</td><td style="text-align:right;padding:4px 6px">${fmt(u.c)}</td><td style="text-align:right;padding:4px 6px;color:var(--muted)">${fmt(u.p)}</td></tr>`;
+    });
+    html+='</table></details>';
+  }
+  // Unmatched
+  if(rp.unmatched.length>0){
+    html+='<details open><summary style="font-weight:600;color:var(--danger);cursor:pointer;margin-bottom:8px">❌ No reconocidas — valores NO incluidos en el análisis ('+rp.unmatched.length+')</summary>';
+    html+='<p style="font-size:11px;color:var(--muted);margin-bottom:8px">Estas cuentas tienen valores pero no fueron reconocidas por el sistema. Puede ingresar los valores manualmente en el formulario.</p>';
+    html+='<table style="width:100%;font-size:12px;border-collapse:collapse;margin-bottom:16px"><tr style="background:#fef2f2"><th style="text-align:left;padding:6px">Cuenta del archivo</th><th>Sección</th><th style="text-align:right">Actual</th><th style="text-align:right">Anterior</th></tr>';
+    rp.unmatched.forEach(u=>{
+      html+=`<tr style="border-bottom:1px solid #eee"><td style="padding:4px 6px;color:var(--danger)">${u.label}</td><td style="padding:4px 6px">${u.section||'—'}</td><td style="text-align:right;padding:4px 6px">${fmt(u.c)}</td><td style="text-align:right;padding:4px 6px;color:var(--muted)">${fmt(u.p)}</td></tr>`;
+    });
+    html+='</table></details>';
+  }
+  html+='</div></div>';
+  document.body.insertAdjacentHTML('beforeend',html);
 }
 
 // ===================== FULL ANALYSIS ENGINE =====================
