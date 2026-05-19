@@ -10,6 +10,21 @@
 <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js"></script>
+<!-- Firebase SDK (compat) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+  firebase.initializeApp({
+    apiKey:"AIzaSyAoIU39UdpoY6KhePqiXxgbrnZ3xcIioGI",
+    authDomain:"diagnostico-financiero-empresa.firebaseapp.com",
+    databaseURL:"https://diagnostico-financiero-empresa-default-rtdb.firebaseio.com",
+    projectId:"diagnostico-financiero-empresa",
+    storageBucket:"diagnostico-financiero-empresa.firebasestorage.app",
+    messagingSenderId:"719971644007",
+    appId:"1:719971644007:web:1b95806e1b372f18719ac2"
+  });
+  const fbDB=firebase.database();
+</script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -143,6 +158,40 @@ h1,h2,h3,h4{font-weight:600;line-height:1.3}
 /* RESPONSIVE */
 @media(max-width:768px){.con{padding:12px 10px}.cg{grid-template-columns:1fr}.kg{grid-template-columns:repeat(2,1fr)}.hdr{padding:10px 14px}.tabs{gap:2px}}
 @media print{.hdr,.tabs,.btn,.upz,.al-i{display:none!important}.sec{display:block!important;page-break-inside:avoid}.card{box-shadow:none;border:1px solid #E2E8F0;page-break-inside:avoid}.con{max-width:100%;padding:0}body{font-size:11px}}
+/* ADMIN MODAL & PANEL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:900;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s}
+.modal-overlay.show{opacity:1;pointer-events:auto}
+.modal-box{background:#fff;border-radius:16px;padding:32px;width:92%;max-width:420px;box-shadow:0 20px 60px rgba(0,0,0,.2);transform:scale(.92);transition:transform .25s}
+.modal-overlay.show .modal-box{transform:scale(1)}
+.modal-box h2{font-size:18px;margin-bottom:4px}.modal-box p{font-size:12px;color:var(--muted);margin-bottom:18px}
+.modal-box input[type=password]{width:100%;padding:11px 14px;border:2px solid var(--border);border-radius:var(--rs);font-size:14px;font-family:inherit;transition:border .2s}
+.modal-box input[type=password]:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+.modal-box .modal-actions{display:flex;gap:8px;margin-top:16px;justify-content:flex-end}
+.modal-box .modal-err{color:var(--danger);font-size:11px;font-weight:600;margin-top:8px;min-height:16px}
+.admin-panel{background:var(--card);border-radius:var(--r);padding:24px;box-shadow:var(--sh);margin-bottom:20px}
+.admin-panel h2{font-size:17px;margin-bottom:4px}.admin-panel>p{font-size:12px;color:var(--muted);margin-bottom:18px}
+.admin-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px}
+.admin-stat{background:var(--bg);border-radius:var(--rs);padding:14px;text-align:center}
+.admin-stat .as-v{font-size:26px;font-weight:800;color:var(--primary)}.admin-stat .as-l{font-size:10px;font-weight:600;text-transform:uppercase;color:var(--muted);letter-spacing:.05em}
+.admin-toolbar{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;align-items:center}
+.admin-toolbar input{padding:8px 12px;border:1px solid var(--border);border-radius:var(--rs);font-size:12px;font-family:inherit;flex:1;min-width:180px}
+.admin-toolbar input:focus{outline:none;border-color:var(--primary)}
+.admin-toolbar select{padding:8px 10px;border:1px solid var(--border);border-radius:var(--rs);font-size:12px;font-family:inherit}
+.adm-tbl{width:100%;border-collapse:collapse}
+.adm-tbl th{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:8px 10px;border-bottom:2px solid var(--border);text-align:left;background:var(--bg);white-space:nowrap}
+.adm-tbl td{padding:8px 10px;border-bottom:1px solid var(--border);font-size:12px;vertical-align:middle}
+.adm-tbl tr:hover td{background:#F8FAFC}
+.adm-tbl .score-pill{display:inline-block;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:700}
+.adm-tbl .sp-ok{background:#ECFDF5;color:#059669}.adm-tbl .sp-warn{background:#FFFBEB;color:#D97706}.adm-tbl .sp-danger{background:#FEF2F2;color:#DC2626}
+.adm-tbl .adm-actions{display:flex;gap:4px}
+.adm-tbl .adm-actions button{padding:4px 8px;border:1px solid var(--border);border-radius:5px;font-size:10px;cursor:pointer;background:#fff;font-family:inherit;transition:all .15s}
+.adm-tbl .adm-actions button:hover{background:var(--bg)}
+.adm-tbl .adm-actions button.del{color:var(--danger);border-color:#FECACA}
+.adm-tbl .adm-actions button.del:hover{background:var(--danger-bg)}
+.adm-empty{text-align:center;padding:40px 20px;color:var(--muted)}.adm-empty .ic{font-size:36px;margin-bottom:8px}
+.btn-admin{background:transparent;border:1px solid var(--border);color:var(--muted);font-size:12px;padding:7px 14px;border-radius:var(--rs);cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:all .18s;font-family:inherit;font-weight:500}
+.btn-admin:hover{background:var(--bg);color:var(--text);border-color:var(--text)}
+.btn-admin.active{background:var(--text);color:#fff;border-color:var(--text)}
 </style>
 </head>
 <body>
@@ -150,12 +199,59 @@ h1,h2,h3,h4{font-weight:600;line-height:1.3}
   <div class="logo">$</div>
   <div><h1>Diagnóstico Financiero Empresarial</h1><p>Motor analítico completo · Ratios · Varianza · Altman Z-Score · Flujo · Reporte Word / PDF</p></div>
   <div class="hdr-r">
+    <button class="btn-admin" id="btnAdmin" onclick="handleAdminClick()">🔒 Admin</button>
     <button class="btn btn-o" onclick="resetAll()">↺ Limpiar</button>
     <button class="btn btn-g btn-lg" onclick="downloadWord()" id="btnWord" style="display:none">⬇ Word</button>
     <button class="btn btn-lg" onclick="downloadPDF()" id="btnPDF" style="display:none;background:#7C3AED;color:#fff">📄 PDF</button>
     <button class="btn btn-p btn-lg" onclick="runAnalysis()">▶ Analizar</button>
   </div>
 </header>
+
+<!-- ADMIN LOGIN MODAL -->
+<div class="modal-overlay" id="adminModal">
+  <div class="modal-box">
+    <h2>🔒 Acceso Administrador</h2>
+    <p>Ingresa la contraseña para acceder a la base de datos de diagnósticos.</p>
+    <input type="password" id="adminPwd" placeholder="Contraseña" onkeydown="if(event.key==='Enter')adminLogin()">
+    <div class="modal-err" id="adminErr"></div>
+    <div class="modal-actions">
+      <button class="btn btn-o" onclick="closeAdminModal()">Cancelar</button>
+      <button class="btn btn-p" onclick="adminLogin()">Ingresar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN PANEL (hidden by default) -->
+<div class="con" id="adminPanelWrap" style="display:none">
+  <div class="admin-panel">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px">
+      <h2>📊 Base de Datos — Empresas Diagnosticadas</h2>
+      <button class="btn btn-o" style="margin-left:auto;font-size:11px;padding:5px 12px" onclick="closeAdminPanel()">✕ Cerrar Panel</button>
+    </div>
+    <p>Historial completo de todos los diagnósticos financieros realizados.</p>
+    <div class="admin-stats" id="adminStats"></div>
+    <div class="admin-toolbar">
+      <input type="text" id="adminSearch" placeholder="🔍 Buscar empresa, sector, consultor..." oninput="renderAdminTable()">
+      <select id="adminFilterScore" onchange="renderAdminTable()">
+        <option value="">Todos los scores</option>
+        <option value="ok">✅ Saludable (≥70)</option>
+        <option value="warn">⚠️ Moderado (50–69)</option>
+        <option value="danger">🔴 Crítico (<50)</option>
+      </select>
+      <select id="adminSort" onchange="renderAdminTable()">
+        <option value="date-desc">Más recientes</option>
+        <option value="date-asc">Más antiguos</option>
+        <option value="score-desc">Mayor score</option>
+        <option value="score-asc">Menor score</option>
+        <option value="name-asc">Nombre A–Z</option>
+      </select>
+      <button class="btn btn-o" style="font-size:11px;padding:6px 12px" onclick="exportAdminCSV()">⬇ Exportar CSV</button>
+      <button class="btn btn-o del" style="font-size:11px;padding:6px 12px;color:var(--danger);border-color:#FECACA" onclick="clearAllRecords()">🗑 Borrar Todo</button>
+    </div>
+    <div style="overflow-x:auto" id="adminTableWrap"></div>
+  </div>
+</div>
+
 <div class="con">
   <div class="tabs" id="tabBar">
     <button class="tab active" data-tab="entrada">📋 Datos</button>
@@ -1045,6 +1141,8 @@ function runAnalysis(){
   switchTab('resumen');
   document.getElementById('btnWord').style.display='flex';
   document.getElementById('btnPDF').style.display='flex';
+  // Save to admin database
+  saveDiagnostic();
 }
 </script>
 <script>
@@ -2668,6 +2766,312 @@ function downloadPDF(){
     alert('Error al generar PDF: '+err.message);
   });
 }
+
+// ===================== ADMIN DATABASE =====================
+const ADMIN_PWD_HASH='1363fba82afb371906f188e675ed88b480a49a2225f5558b5e88fdb93a1217eb';
+const DB_KEY='diag_fin_db';
+const FB_REF=fbDB.ref('diagnosticos');
+let adminUnlocked=false;
+let _dbCache=[];  // local cache synced with Firebase
+
+async function sha256(msg){
+  const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(msg));
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+// --- Firebase + localStorage hybrid ---
+function getDB(){ return _dbCache; }
+
+function saveDB(db){
+  _dbCache=db;
+  try{localStorage.setItem(DB_KEY,JSON.stringify(db));}catch(e){}
+}
+
+// Listen for realtime changes from Firebase — keeps _dbCache always fresh
+FB_REF.on('value', snap=>{
+  const data=snap.val();
+  if(data){
+    // Firebase stores as object {id: record}, convert to sorted array
+    _dbCache=Object.values(data).sort((a,b)=>new Date(b.timestamp)-new Date(a.timestamp));
+  }else{
+    _dbCache=[];
+  }
+  try{localStorage.setItem(DB_KEY,JSON.stringify(_dbCache));}catch(e){}
+  // If admin panel is open, refresh it
+  if(adminUnlocked && document.getElementById('adminPanelWrap').style.display!=='none'){
+    renderAdminStats();
+    renderAdminTable();
+  }
+  console.log('🔥 Firebase sync. Registros:',_dbCache.length);
+});
+
+// Initialize cache from localStorage while Firebase loads
+try{_dbCache=JSON.parse(localStorage.getItem(DB_KEY)||'[]');}catch(e){_dbCache=[];}
+
+function saveDiagnostic(){
+  if(!S.analyzed) return;
+  const r=S.r,p=S.p,b=S.b,cf=S.cf;
+  const nom=document.getElementById('f-nombre').value||'Sin nombre';
+  const sec=document.getElementById('f-sector').value;
+  const secLabel=document.getElementById('f-sector').selectedOptions[0]?.text||sec;
+  const anio=document.getElementById('f-anio').value||'2024';
+  const mon=document.getElementById('f-moneda').value||'COP';
+  const cons=document.getElementById('f-consultor').value||'–';
+  const emp=document.getElementById('f-emp').value||'0';
+
+  const record={
+    id:Date.now()+'_'+Math.random().toString(36).substr(2,6),
+    timestamp:new Date().toISOString(),
+    empresa:nom,
+    sector:secLabel,
+    sectorKey:sec,
+    periodo:anio,
+    moneda:mon,
+    consultor:cons,
+    empleados:parseInt(emp)||0,
+    score:S.score,
+    scoreLabel:S.score>=70?'Saludable':S.score>=50?'Moderado':'Crítico',
+    criticals:S.findings.filter(f=>f.sev==='critical').length,
+    warnings:S.findings.filter(f=>f.sev==='warning').length,
+    strengths:S.findings.filter(f=>f.sev==='ok').length,
+    kpis:{
+      currentRatio:r.currentRatio,
+      ebitdaMargin:r.ebitdaMargin,
+      netMargin:r.netMargin,
+      roe:r.roe,
+      debtEquity:r.debtEquity,
+      netDebtEbitda:r.netDebtEbitda,
+      icr:r.icr,
+      dscr:r.dscr,
+      fcl:cf.freeCashFlow,
+      altmanZ:r.altmanZprime,
+      ccc:r.ccc,
+      revenueGrowth:r.revenueGrowth,
+    },
+    ingresos:p.totalRevenue,
+    ebitda:p.ebitda,
+    utilidadNeta:p.netIncome,
+    totalActivos:b.totalA,
+    totalPasivos:b.totalL,
+    patrimonio:b.totalE,
+    findings:S.findings.map(f=>({sev:f.sev,title:f.title,desc:f.desc,rec:f.rec})),
+  };
+
+  // Sanitize: Firebase rejects undefined values — replace with null
+  function sanitize(obj){
+    if(obj===null||obj===undefined) return null;
+    if(typeof obj!=='object') return obj;
+    if(Array.isArray(obj)) return obj.map(sanitize);
+    const clean={};
+    for(const[k,v] of Object.entries(obj)){
+      clean[k]=(v===undefined||v===null)?null:(typeof v==='number'&&!isFinite(v))?null:typeof v==='object'?sanitize(v):v;
+    }
+    return clean;
+  }
+
+  // Dedup check against cache
+  const dup=_dbCache.find(d=>d.empresa===nom&&d.periodo===anio&&d.score===S.score&&(Date.now()-new Date(d.timestamp).getTime())<60000);
+  if(!dup){
+    // Write sanitized record to Firebase (uses record.id as key)
+    FB_REF.child(record.id).set(sanitize(record))
+      .then(()=>console.log('✅ Guardado en Firebase:', nom))
+      .catch(err=>console.error('❌ Error Firebase:', err));
+    // Optimistic local update
+    _dbCache.unshift(record);
+    try{localStorage.setItem(DB_KEY,JSON.stringify(_dbCache));}catch(e){}
+  }
+  console.log('Diagnóstico procesado. Total registros:',_dbCache.length);
+}
+
+function handleAdminClick(){
+  if(adminUnlocked){
+    toggleAdminPanel();
+  }else{
+    document.getElementById('adminModal').classList.add('show');
+    document.getElementById('adminPwd').value='';
+    document.getElementById('adminErr').textContent='';
+    setTimeout(()=>document.getElementById('adminPwd').focus(),200);
+  }
+}
+function closeAdminModal(){document.getElementById('adminModal').classList.remove('show');}
+
+async function adminLogin(){
+  const pwd=document.getElementById('adminPwd').value;
+  if(!pwd){document.getElementById('adminErr').textContent='Ingresa la contraseña';return;}
+  const hash=await sha256(pwd);
+  if(hash===ADMIN_PWD_HASH){
+    adminUnlocked=true;
+    closeAdminModal();
+    document.getElementById('btnAdmin').classList.add('active');
+    document.getElementById('btnAdmin').innerHTML='🔓 Admin';
+    toggleAdminPanel(true);
+  }else{
+    document.getElementById('adminErr').textContent='❌ Contraseña incorrecta';
+    document.getElementById('adminPwd').value='';
+    document.getElementById('adminPwd').focus();
+  }
+}
+
+function toggleAdminPanel(forceOpen){
+  const wrap=document.getElementById('adminPanelWrap');
+  const isVisible=wrap.style.display!=='none';
+  if(forceOpen||!isVisible){
+    wrap.style.display='block';
+    renderAdminStats();
+    renderAdminTable();
+    wrap.scrollIntoView({behavior:'smooth',block:'start'});
+  }else{
+    wrap.style.display='none';
+  }
+}
+function closeAdminPanel(){
+  document.getElementById('adminPanelWrap').style.display='none';
+}
+
+function renderAdminStats(){
+  const db=getDB();
+  const avgScore=db.length?Math.round(db.reduce((s,d)=>s+d.score,0)/db.length):0;
+  const critCount=db.filter(d=>d.score<50).length;
+  const sectors=[...new Set(db.map(d=>d.sectorKey))].length;
+  const consultores=[...new Set(db.map(d=>d.consultor))].length;
+  document.getElementById('adminStats').innerHTML=`
+    <div class="admin-stat"><div class="as-v">${db.length}</div><div class="as-l">Diagnósticos</div></div>
+    <div class="admin-stat"><div class="as-v">${avgScore}</div><div class="as-l">Score Promedio</div></div>
+    <div class="admin-stat"><div class="as-v" style="color:var(--danger)">${critCount}</div><div class="as-l">En Riesgo (<50)</div></div>
+    <div class="admin-stat"><div class="as-v">${sectors}</div><div class="as-l">Sectores</div></div>
+    <div class="admin-stat"><div class="as-v">${consultores}</div><div class="as-l">Consultores</div></div>
+  `;
+}
+
+function renderAdminTable(){
+  let db=getDB();
+  // Filter by search
+  const q=(document.getElementById('adminSearch').value||'').toLowerCase();
+  if(q) db=db.filter(d=>(d.empresa+d.sector+d.consultor+d.periodo).toLowerCase().includes(q));
+  // Filter by score
+  const sf=document.getElementById('adminFilterScore').value;
+  if(sf==='ok') db=db.filter(d=>d.score>=70);
+  else if(sf==='warn') db=db.filter(d=>d.score>=50&&d.score<70);
+  else if(sf==='danger') db=db.filter(d=>d.score<50);
+  // Sort
+  const sort=document.getElementById('adminSort').value;
+  if(sort==='date-desc') db.sort((a,b)=>new Date(b.timestamp)-new Date(a.timestamp));
+  else if(sort==='date-asc') db.sort((a,b)=>new Date(a.timestamp)-new Date(b.timestamp));
+  else if(sort==='score-desc') db.sort((a,b)=>b.score-a.score);
+  else if(sort==='score-asc') db.sort((a,b)=>a.score-b.score);
+  else if(sort==='name-asc') db.sort((a,b)=>a.empresa.localeCompare(b.empresa));
+
+  if(db.length===0){
+    document.getElementById('adminTableWrap').innerHTML=`<div class="adm-empty"><div class="ic">📭</div><h3>Sin registros</h3><p>${q||sf?'No hay resultados con los filtros aplicados':'Aún no se han realizado diagnósticos'}</p></div>`;
+    return;
+  }
+
+  const fmtDate=iso=>{const d=new Date(iso);return d.toLocaleDateString('es-CO',{year:'numeric',month:'short',day:'numeric'})+' '+d.toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'});};
+  const fmtN=v=>typeof v==='number'&&isFinite(v)?v.toLocaleString('es-CO',{maximumFractionDigits:1}):'–';
+  const fmtP=v=>typeof v==='number'&&isFinite(v)?(v*100).toFixed(1)+'%':'–';
+
+  const rows=db.map(d=>{
+    const sc=d.score>=70?'sp-ok':d.score>=50?'sp-warn':'sp-danger';
+    return `<tr>
+      <td style="font-weight:600">${d.empresa}</td>
+      <td>${d.sector}</td>
+      <td>${d.periodo}</td>
+      <td><span class="score-pill ${sc}">${d.score}/100</span></td>
+      <td>${d.criticals?'<span style="color:var(--danger);font-weight:600">'+d.criticals+'</span>':'0'}</td>
+      <td>${d.warnings||0}</td>
+      <td>${d.strengths||0}</td>
+      <td>${d.moneda}</td>
+      <td>${fmtN(d.ingresos)}</td>
+      <td>${fmtP(d.kpis?.ebitdaMargin)}</td>
+      <td>${fmtN(d.kpis?.netDebtEbitda)}x</td>
+      <td>${d.consultor}</td>
+      <td style="font-size:10px;color:var(--muted)">${fmtDate(d.timestamp)}</td>
+      <td class="adm-actions">
+        <button onclick="viewRecord('${d.id}')" title="Ver detalle">👁</button>
+        <button onclick="loadRecord('${d.id}')" title="Cargar datos">📥</button>
+        <button class="del" onclick="deleteRecord('${d.id}')" title="Eliminar">🗑</button>
+      </td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('adminTableWrap').innerHTML=`
+    <table class="adm-tbl">
+      <thead><tr>
+        <th>Empresa</th><th>Sector</th><th>Periodo</th><th>Score</th>
+        <th>Crít.</th><th>Adv.</th><th>Fort.</th><th>Mon.</th>
+        <th>Ingresos</th><th>EBITDA%</th><th>D/EBITDA</th>
+        <th>Consultor</th><th>Fecha</th><th>Acciones</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div style="margin-top:10px;font-size:11px;color:var(--muted)">${db.length} registro${db.length!==1?'s':''} encontrado${db.length!==1?'s':''}</div>
+  `;
+}
+
+function viewRecord(id){
+  const db=getDB();
+  const d=db.find(r=>r.id===id);
+  if(!d){alert('Registro no encontrado');return;}
+  const fmtP=v=>typeof v==='number'&&isFinite(v)?(v*100).toFixed(1)+'%':'–';
+  const fmtN=v=>typeof v==='number'&&isFinite(v)?v.toLocaleString('es-CO',{maximumFractionDigits:2}):'–';
+  const findings=d.findings||[];
+  const fList=findings.map(f=>`  [${f.sev==='critical'?'CRÍTICO':f.sev==='warning'?'ADVERTENCIA':'FORTALEZA'}] ${f.title}\n    ${f.desc}\n    → ${f.rec}`).join('\n\n');
+  alert(`═══ DIAGNÓSTICO: ${d.empresa} ═══\n\nPeriodo: ${d.periodo} · Sector: ${d.sector}\nScore: ${d.score}/100 (${d.scoreLabel})\nConsultor: ${d.consultor} · Fecha: ${new Date(d.timestamp).toLocaleString('es-CO')}\n\n─── KPIs ───\nRazón Corriente: ${fmtN(d.kpis?.currentRatio)}x\nMargen EBITDA: ${fmtP(d.kpis?.ebitdaMargin)}\nMargen Neto: ${fmtP(d.kpis?.netMargin)}\nROE: ${fmtP(d.kpis?.roe)}\nD/E: ${fmtN(d.kpis?.debtEquity)}x\nD.Neta/EBITDA: ${fmtN(d.kpis?.netDebtEbitda)}x\nICR: ${fmtN(d.kpis?.icr)}x\nDSCR: ${fmtN(d.kpis?.dscr)}x\nFCL: ${fmtN(d.kpis?.fcl)}\nAltman Z: ${fmtN(d.kpis?.altmanZ)}\nCCC: ${fmtN(d.kpis?.ccc)}d\n\n─── HALLAZGOS (${findings.length}) ───\n${fList||'Sin hallazgos registrados'}`);
+}
+
+function loadRecord(id){
+  alert('Función de recarga de datos próximamente. Por ahora, puedes ver el detalle del diagnóstico con el botón 👁');
+}
+
+function deleteRecord(id){
+  if(!confirm('¿Eliminar este registro? Esta acción no se puede deshacer.')) return;
+  // Delete from Firebase
+  FB_REF.child(id).remove()
+    .then(()=>console.log('🗑 Eliminado de Firebase:', id))
+    .catch(err=>console.error('❌ Error eliminando:', err));
+  // Optimistic local update
+  _dbCache=_dbCache.filter(r=>r.id!==id);
+  try{localStorage.setItem(DB_KEY,JSON.stringify(_dbCache));}catch(e){}
+  renderAdminStats();
+  renderAdminTable();
+}
+
+function clearAllRecords(){
+  if(_dbCache.length===0){alert('No hay registros para borrar');return;}
+  if(!confirm(`¿Eliminar TODOS los ${_dbCache.length} registros? Esta acción no se puede deshacer.`)) return;
+  if(!confirm('⚠️ Confirma de nuevo: se borrarán todos los diagnósticos guardados.')) return;
+  // Delete entire node from Firebase
+  FB_REF.remove()
+    .then(()=>console.log('🗑 Todos los registros eliminados de Firebase'))
+    .catch(err=>console.error('❌ Error limpiando:', err));
+  _dbCache=[];
+  try{localStorage.setItem(DB_KEY,'[]');}catch(e){}
+  renderAdminStats();
+  renderAdminTable();
+}
+
+function exportAdminCSV(){
+  const db=getDB();
+  if(db.length===0){alert('No hay registros para exportar');return;}
+  const fmtP=v=>typeof v==='number'&&isFinite(v)?(v*100).toFixed(1)+'%':'–';
+  const fmtN=v=>typeof v==='number'&&isFinite(v)?v.toString():'';
+  const headers=['Fecha','Empresa','Sector','Periodo','Moneda','Empleados','Score','Estado','Críticos','Advertencias','Fortalezas','Ingresos','EBITDA','Util.Neta','Activos','Pasivos','Patrimonio','R.Corriente','M.EBITDA','M.Neto','ROE','D/E','D.Neta/EBITDA','ICR','DSCR','FCL','Altman Z','CCC','Crec.Ing.','Consultor'];
+  const rows=db.map(d=>[
+    new Date(d.timestamp).toLocaleDateString('es-CO'),d.empresa,d.sector,d.periodo,d.moneda,d.empleados||'',
+    d.score,d.scoreLabel,d.criticals,d.warnings,d.strengths||0,
+    fmtN(d.ingresos),fmtN(d.ebitda),fmtN(d.utilidadNeta),fmtN(d.totalActivos),fmtN(d.totalPasivos),fmtN(d.patrimonio),
+    fmtN(d.kpis?.currentRatio),fmtP(d.kpis?.ebitdaMargin),fmtP(d.kpis?.netMargin),fmtP(d.kpis?.roe),
+    fmtN(d.kpis?.debtEquity),fmtN(d.kpis?.netDebtEbitda),fmtN(d.kpis?.icr),fmtN(d.kpis?.dscr),
+    fmtN(d.kpis?.fcl),fmtN(d.kpis?.altmanZ),fmtN(d.kpis?.ccc),fmtP(d.kpis?.revenueGrowth),d.consultor
+  ].map(v=>'"'+(v??'').toString().replace(/"/g,'""')+'"').join(','));
+  const csv='﻿'+headers.join(',')+'\n'+rows.join('\n');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+  saveAs(blob,`DB_Diagnosticos_Financieros_${new Date().toISOString().slice(0,10)}.csv`);
+}
+
+// Close modal on overlay click
+document.addEventListener('click',e=>{if(e.target.id==='adminModal')closeAdminModal();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeAdminModal();closeAdminPanel();}});
 
 // ===================== BOOT =====================
 document.addEventListener('DOMContentLoaded',()=>{
