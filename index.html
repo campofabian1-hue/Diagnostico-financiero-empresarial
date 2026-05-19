@@ -852,6 +852,132 @@ function sem(val,bench,hi=true){
 }
 const DOT={ok:'🟢',warn:'🟡',danger:'🔴'};
 
+// ===================== DATA VALIDATION ENGINE =====================
+function validateData(b, p, label){
+  const errors=[], warnings=[];
+  const tol=0.01; // 1% tolerance for rounding
+  const pctDiff=(a,b)=>b!==0?Math.abs((a-b)/b):a!==0?1:0;
+
+  // --- BALANCE SHEET VALIDATION ---
+  if(b.totalA>0 || b.totalL>0 || b.totalEq>0){
+    // 1) Ecuación fundamental: Activo = Pasivo + Patrimonio
+    const lpE=b.totalL+b.totalEq;
+    if(b.totalA>0 && lpE>0 && pctDiff(b.totalA, lpE)>tol){
+      errors.push(`⛔ Balance NO cuadra: Total Activo (${fmt(b.totalA)}) ≠ Pasivo + Patrimonio (${fmt(lpE)}). Diferencia: ${fmt(b.totalA-lpE)}`);
+    }
+    // 2) Subtotales coherentes
+    const calcCA=b.cash+b.investments+b.receivables-b.allowance+b.inventory+b.prepaid+b.otherCA;
+    if(b.totalCA>0 && pctDiff(calcCA, b.totalCA)>tol){
+      warnings.push(`⚠️ Activo Corriente: suma componentes (${fmt(calcCA)}) ≠ total calculado (${fmt(b.totalCA)})`);
+    }
+    const calcCL=b.shortDebt+b.payables+b.taxPayable+b.laborPayable+b.deferredRevCP+b.otherCL;
+    if(b.totalCL>0 && pctDiff(calcCL, b.totalCL)>tol){
+      warnings.push(`⚠️ Pasivo Corriente: suma componentes (${fmt(calcCL)}) ≠ total calculado (${fmt(b.totalCL)})`);
+    }
+    // 3) Patrimonio no puede ser cero si hay activos y pasivos
+    if(b.totalA>0 && b.totalL>0 && b.totalEq===0){
+      errors.push(`⛔ Patrimonio es $0 pero hay Activos (${fmt(b.totalA)}) y Pasivos (${fmt(b.totalL)}). Revisa datos.`);
+    }
+    // 4) Activo total vacío
+    if(b.totalA===0 && (b.cash>0||b.receivables>0||b.inventory>0||b.ppe>0)){
+      errors.push(`⛔ Total Activo es $0 pero hay subcuentas con valores. Error de cálculo.`);
+    }
+  } else {
+    errors.push(`⛔ Balance ${label} vacío — no hay datos de Activo, Pasivo ni Patrimonio.`);
+  }
+
+  // --- P&G VALIDATION ---
+  if(p.totalRevenue>0 || p.cogs>0 || p.netIncome!==0){
+    // 5) Utilidad Bruta = Ingresos - Costo de Ventas
+    const calcGP=p.totalRevenue-p.cogs;
+    if(p.grossProfit!==undefined && pctDiff(calcGP, p.grossProfit)>tol && p.totalRevenue>0){
+      warnings.push(`⚠️ Utilidad Bruta: calculada (${fmt(calcGP)}) ≠ mostrada (${fmt(p.grossProfit)})`);
+    }
+    // 6) EBIT = Utilidad Bruta - Gastos Operacionales
+    const calcEBIT=p.grossProfit-p.totalOpEx;
+    if(p.ebit!==undefined && pctDiff(calcEBIT, p.ebit)>tol && p.grossProfit>0){
+      warnings.push(`⚠️ EBIT: calculado (${fmt(calcEBIT)}) ≠ mostrado (${fmt(p.ebit)})`);
+    }
+    // 7) Utilidad Neta = EBT - Impuestos
+    const calcNI=p.ebt-p.taxes;
+    if(p.netIncome!==undefined && pctDiff(calcNI, p.netIncome)>tol && Math.abs(p.ebt)>0){
+      warnings.push(`⚠️ Utilidad Neta: calculada (${fmt(calcNI)}) ≠ mostrada (${fmt(p.netIncome)})`);
+    }
+    // 8) Margen bruto imposible (>100% o <0%)
+    if(p.totalRevenue>0){
+      const gm=p.grossProfit/p.totalRevenue;
+      if(gm>1.0) errors.push(`⛔ Margen Bruto > 100% (${(gm*100).toFixed(1)}%). Posible error en Costo de Ventas.`);
+      if(gm<0) warnings.push(`⚠️ Margen Bruto negativo (${(gm*100).toFixed(1)}%). Costos superan ingresos.`);
+    }
+    // 9) Ingresos = 0 pero hay gastos
+    if(p.totalRevenue===0 && (p.cogs>0||p.selling>0||p.admin>0)){
+      errors.push(`⛔ Ingresos = $0 pero hay Costos/Gastos. Falta cargar ingresos.`);
+    }
+    // 10) Impuestos negativos
+    if(p.taxes<0){
+      warnings.push(`⚠️ Impuestos negativos (${fmt(p.taxes)}). Verifica si es crédito fiscal o error.`);
+    }
+  } else {
+    errors.push(`⛔ Estado de Resultados ${label} vacío — no hay ingresos ni costos.`);
+  }
+
+  return {errors, warnings};
+}
+
+function showValidation(allErrors, allWarnings){
+  // Remove old alert
+  const existingAlert=document.getElementById('validationAlert');
+  if(existingAlert) existingAlert.remove();
+
+  if(allErrors.length===0 && allWarnings.length===0){
+    // Show success banner
+    const target=document.getElementById('d-resumen');
+    target.insertAdjacentHTML('afterbegin',
+      '<div class="card" style="border:2px solid var(--success);margin-bottom:20px" id="validationAlert">'+
+      '<div style="display:flex;align-items:center;gap:12px;padding:8px"><div class="ci" style="background:var(--success-bg);color:var(--success);font-size:20px">✅</div>'+
+      '<div><h3 style="color:var(--success);font-size:14px">Datos Validados Correctamente</h3>'+
+      '<p style="font-size:12px;color:var(--muted);margin-top:2px">Balance cuadrado (A = P + E) · P&G consistente · Todos los cálculos son confiables</p></div></div></div>');
+    return true;
+  }
+
+  let html='<div class="card" style="border:2px solid var(--danger);margin-bottom:20px" id="validationAlert">';
+  html+='<div class="ch"><div class="ci" style="background:var(--danger-bg);color:var(--danger)">🔍</div><h2 style="color:var(--danger)">Validación de Datos — Revisar antes de continuar</h2></div>';
+
+  if(allErrors.length>0){
+    html+='<div style="background:var(--danger-bg);border-radius:8px;padding:14px;margin-bottom:12px">';
+    html+='<h4 style="color:var(--danger);margin-bottom:8px">❌ ERRORES CRÍTICOS (${n} — los datos NO son confiables)'.replace('${n}',allErrors.length)+'</h4>';
+    html+='<ul style="list-style:none;padding:0;margin:0">';
+    allErrors.forEach(e=>html+=`<li style="padding:6px 0;border-bottom:1px solid rgba(220,38,38,.15);font-size:13px">${e}</li>`);
+    html+='</ul></div>';
+  }
+  if(allWarnings.length>0){
+    html+='<div style="background:var(--warn-bg);border-radius:8px;padding:14px;margin-bottom:12px">';
+    html+='<h4 style="color:var(--warn);margin-bottom:8px">⚠️ ADVERTENCIAS (${n} — verificar con documentos del cliente)'.replace('${n}',allWarnings.length)+'</h4>';
+    html+='<ul style="list-style:none;padding:0;margin:0">';
+    allWarnings.forEach(w=>html+=`<li style="padding:6px 0;border-bottom:1px solid rgba(217,119,6,.15);font-size:13px">${w}</li>`);
+    html+='</ul></div>';
+  }
+
+  if(allErrors.length>0){
+    html+='<div style="text-align:center;padding:12px"><p style="font-weight:600;color:var(--danger);margin-bottom:10px">🚫 El análisis NO se ejecutará hasta que los errores críticos sean corregidos.</p>';
+    html+='<p style="font-size:12px;color:var(--muted)">Revisa los datos en la pestaña "Datos", corrige los valores y vuelve a ejecutar el análisis.</p></div>';
+  } else {
+    html+='<div style="text-align:center;padding:12px"><p style="font-weight:600;color:var(--warn);margin-bottom:10px">⚠️ El análisis se ejecutó con advertencias. Verifica los datos señalados.</p>';
+    html+='<p style="font-size:12px;color:var(--muted)">Los indicadores pueden no ser 100% precisos si las advertencias indican errores en los datos de entrada.</p></div>';
+  }
+  html+='</div>';
+
+  // Show in Resumen section
+  const target=document.getElementById('d-resumen');
+  target.insertAdjacentHTML('afterbegin', html);
+
+  // Scroll to validation
+  document.querySelector('.tab.active')?.click(); // switch to Resumen tab
+  document.getElementById('validationAlert')?.scrollIntoView({behavior:'smooth',block:'start'});
+
+  return allErrors.length===0; // true = can proceed, false = block
+}
+
 // ===================== FULL ANALYSIS ENGINE =====================
 function runAnalysis(){
   S.b=readT(BAL,'bal','c'); S.bp=readT(BAL,'bal','p');
@@ -861,7 +987,29 @@ function runAnalysis(){
   const taxR=(parseFloat(document.getElementById('f-tax').value)||35)/100;
   const emp=parseInt(document.getElementById('f-emp').value)||0;
 
-  // ---- RATIOS CURRENT ----
+  // ---- DATA VALIDATION (must pass before any calculations) ----
+  const v1=validateData(b, p, 'Período Actual');
+  const v2=validateData(bp, pp, 'Período Anterior');
+  const allErrors=[...v1.errors, ...v2.errors.map(e=>e.replace('⛔','⛔ [Anterior]').replace('⚠️','⚠️ [Anterior]'))];
+  const allWarnings=[...v1.warnings, ...v2.warnings.map(w=>w.replace('⚠️','⚠️ [Anterior]'))];
+
+  // Remove old validation alert
+  const oldAlert=document.getElementById('validationAlert');
+  if(oldAlert) oldAlert.remove();
+
+  const canProceed=showValidation(allErrors, allWarnings);
+  if(!canProceed){
+    // Block analysis — don't compute ratios with bad data
+    S.analyzed=false;
+    // Activate Resumen tab to show validation errors
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.sec').forEach(s=>s.classList.remove('active'));
+    document.querySelector('.tab[onclick*="resumen"]')?.classList.add('active');
+    document.getElementById('sec-resumen')?.classList.add('active');
+    return;
+  }
+
+  // ---- RATIOS CURRENT (only if validation passed) ----
   const r={};
   // Liquidity
   r.currentRatio=b.totalCL>0?b.totalCA/b.totalCL:NaN;
@@ -896,7 +1044,7 @@ function runAnalysis(){
   r.debtEbitda=p.ebitda>0?r.totalDebt/p.ebitda:NaN;
   r.dscr=(p.interestExp+b.shortDebt)>0?p.ebitda/(p.interestExp+b.shortDebt):NaN; // Debt service coverage
   // Efficiency
-  r.dso=p.totalRevenue>0?(b.receivables/p.totalRevenue)*365:NaN;
+  r.dso=p.totalRevenue>0?((b.receivables-b.allowance)/p.totalRevenue)*365:NaN;
   r.dio=p.cogs>0?(b.inventory/p.cogs)*365:NaN;
   r.dpo=p.cogs>0?(b.payables/p.cogs)*365:NaN;
   r.ccc=safe(r.dso)+safe(r.dio)-safe(r.dpo);
@@ -905,10 +1053,15 @@ function runAnalysis(){
   r.rotEq=b.totalEq>0?p.totalRevenue/b.totalEq:NaN;
   r.capexRev=p.totalRevenue>0&&bp.ppe>0?Math.abs(b.ppe-bp.ppe+p.depreciation)/p.totalRevenue:NaN;
   // Returns
-  r.roe=b.totalEq>0?p.netIncome/b.totalEq:NaN;
-  r.roa=b.totalA>0?p.netIncome/b.totalA:NaN;
-  r.roic=(b.totalEq+r.totalDebt)>0?p.ebit*(1-taxR)/(b.totalEq+r.totalDebt):NaN;
-  r.roce=b.totalA-b.totalCL>0?p.ebit/(b.totalA-b.totalCL):NaN; // Return on capital employed
+  // Use average equity/assets when prior period available, otherwise ending balance
+  const avgEq=bp.totalEq>0?(b.totalEq+bp.totalEq)/2:b.totalEq;
+  const avgA=bp.totalA>0?(b.totalA+bp.totalA)/2:b.totalA;
+  const avgIC=bp.totalA>0?((b.totalEq+r.totalDebt)+(bp.totalEq+bp.shortDebt+bp.longDebt))/2:(b.totalEq+r.totalDebt);
+  const avgCE=bp.totalA>0?((b.totalA-b.totalCL)+(bp.totalA-bp.totalCL))/2:(b.totalA-b.totalCL);
+  r.roe=avgEq>0?p.netIncome/avgEq:NaN;
+  r.roa=avgA>0?p.netIncome/avgA:NaN;
+  r.roic=avgIC>0?p.ebit*(1-taxR)/avgIC:NaN;
+  r.roce=avgCE>0?p.ebit/avgCE:NaN;
   // DuPont 3-factor
   r.dp_margin=r.netMargin;
   r.dp_turnover=r.rotAct;
@@ -964,7 +1117,7 @@ function runAnalysis(){
   rp.rotAct=bp.totalA>0?pp.totalRevenue/bp.totalA:NaN;
   rp.rotInv=bp.inventory>0?pp.cogs/bp.inventory:NaN;
   rp.rotEq=bp.totalEq>0?pp.totalRevenue/bp.totalEq:NaN;
-  rp.dso=pp.totalRevenue>0?(bp.receivables/pp.totalRevenue)*365:NaN;
+  rp.dso=pp.totalRevenue>0?((bp.receivables-bp.allowance)/pp.totalRevenue)*365:NaN;
   rp.dio=pp.cogs>0?(bp.inventory/pp.cogs)*365:NaN;
   rp.dpo=pp.cogs>0?(bp.payables/pp.cogs)*365:NaN;
   rp.ccc=safe(rp.dso)+safe(rp.dio)-safe(rp.dpo);
@@ -1137,7 +1290,11 @@ function runAnalysis(){
   S.findings.sort((a,b)=>({critical:3,warning:2,ok:1})[b.sev]-({critical:3,warning:2,ok:1})[a.sev]);
 
   S.analyzed=true;
+  S.validationErrors=allErrors;
+  S.validationWarnings=allWarnings;
   renderAll();
+  // Inject validation banner AFTER renderAll rebuilds d-resumen
+  showValidation(allErrors, allWarnings);
   switchTab('resumen');
   document.getElementById('btnWord').style.display='flex';
   document.getElementById('btnPDF').style.display='flex';
