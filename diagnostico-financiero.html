@@ -1,0 +1,2714 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diagnóstico Financiero Empresarial v2</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#F0F4F8;--card:#fff;--primary:#2563EB;--primary-d:#1D4ED8;--primary-l:#EFF6FF;
+  --success:#059669;--success-bg:#ECFDF5;--warn:#D97706;--warn-bg:#FFFBEB;
+  --danger:#DC2626;--danger-bg:#FEF2F2;--purple:#7C3AED;--purple-bg:#F5F3FF;
+  --text:#1E293B;--muted:#64748B;--border:#E2E8F0;
+  --sh:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.06);
+  --sh2:0 4px 6px rgba(0,0,0,.07),0 2px 4px rgba(0,0,0,.05);
+  --r:12px;--rs:8px;
+}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.6}
+h1,h2,h3,h4{font-weight:600;line-height:1.3}
+/* HEADER */
+.hdr{background:var(--card);border-bottom:1px solid var(--border);padding:14px 28px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:200;box-shadow:var(--sh)}
+.logo{width:38px;height:38px;background:linear-gradient(135deg,#2563EB,#7C3AED);border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px;font-weight:800;flex-shrink:0}
+.hdr h1{font-size:17px}.hdr p{font-size:11px;color:var(--muted)}
+.hdr-r{margin-left:auto;display:flex;gap:8px;align-items:center}
+/* TABS */
+.con{max-width:1280px;margin:0 auto;padding:28px 20px}
+.tabs{display:flex;gap:3px;background:var(--card);border-radius:var(--r);padding:5px;box-shadow:var(--sh);margin-bottom:24px;flex-wrap:wrap}
+.tab{padding:7px 16px;border-radius:var(--rs);cursor:pointer;font-weight:500;font-size:12px;color:var(--muted);transition:all .18s;border:none;background:transparent;white-space:nowrap}
+.tab.active{background:var(--primary);color:#fff;box-shadow:0 1px 4px rgba(37,99,235,.4)}
+.tab:hover:not(.active){background:var(--bg)}
+.sec{display:none}.sec.active{display:block}
+/* CARD */
+.card{background:var(--card);border-radius:var(--r);padding:22px;box-shadow:var(--sh);margin-bottom:18px}
+.ch{display:flex;align-items:center;gap:10px;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--border)}
+.ch h2{font-size:15px}.ci{width:30px;height:30px;border-radius:var(--rs);display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+/* FORM */
+.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+.fg2{display:flex;flex-direction:column;gap:5px}
+.fg2 label{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.fg2 input,.fg2 select,.fg2 textarea{padding:9px 11px;border:1px solid var(--border);border-radius:var(--rs);font-family:inherit;font-size:13px;color:var(--text);transition:border .2s;background:var(--card)}
+.fg2 input:focus,.fg2 select:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+/* UPLOAD */
+.upz{border:2px dashed var(--border);border-radius:var(--r);padding:36px;text-align:center;cursor:pointer;transition:all .2s;background:var(--bg)}
+.upz:hover,.upz.drag{border-color:var(--primary);background:var(--primary-l)}
+.upz .ic{font-size:36px;margin-bottom:10px}.upz h3{font-size:15px;margin-bottom:4px}.upz p{color:var(--muted);font-size:12px}
+.upz input{display:none}
+/* TABLES */
+.dt{width:100%;border-collapse:collapse}
+.dt th{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:8px 10px;border-bottom:2px solid var(--border);text-align:left;background:var(--bg)}
+.dt td{padding:7px 10px;border-bottom:1px solid var(--border);font-size:13px}
+.dt tr:last-child td{border-bottom:none}
+.dt .sh td{background:#F8FAFC;font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;padding:8px 10px}
+.dt .tr td{font-weight:700;background:#F1F5F9}
+.dt .sub td{font-weight:600;color:var(--primary)}
+.dt td input{border:none;background:transparent;font-family:inherit;font-size:13px;text-align:right;width:100%;padding:3px 6px;border-radius:5px;transition:background .18s}
+.dt td input:focus{outline:none;background:var(--primary-l)}
+/* KPI */
+.kg{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:20px}
+.kc{background:var(--card);border-radius:var(--r);padding:18px;box-shadow:var(--sh);border-left:4px solid var(--border);transition:transform .2s}
+.kc:hover{transform:translateY(-2px);box-shadow:var(--sh2)}
+.kc.ok{border-left-color:var(--success)}.kc.warn{border-left-color:var(--warn)}.kc.danger{border-left-color:var(--danger)}.kc.info{border-left-color:var(--purple)}
+.kl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:5px}
+.kv{font-size:24px;font-weight:700;line-height:1}
+.kc.ok .kv{color:var(--success)}.kc.warn .kv{color:var(--warn)}.kc.danger .kv{color:var(--danger)}.kc.info .kv{color:var(--purple)}
+.kb{font-size:10px;color:var(--muted);margin-top:4px}
+.ks{font-size:10px;font-weight:600;margin-top:3px}
+.kc.ok .ks{color:var(--success)}.kc.warn .ks{color:var(--warn)}.kc.danger .ks{color:var(--danger)}.kc.info .ks{color:var(--purple)}
+.kc-tip{display:none;position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:#1E293B;color:#fff;font-size:11px;padding:8px 11px;border-radius:6px;width:220px;line-height:1.5;z-index:300;pointer-events:none;font-weight:400}
+.kc{position:relative}.kc:hover .kc-tip{display:block}
+/* CHARTS */
+.cg{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:18px;margin-bottom:20px}
+.cc{background:var(--card);border-radius:var(--r);padding:20px;box-shadow:var(--sh)}
+.cc h3{font-size:13px;font-weight:600;margin-bottom:14px}.cc canvas{max-height:260px}
+/* FINDINGS */
+.fl{display:flex;flex-direction:column;gap:11px}
+.fn{border-radius:var(--rs);padding:15px;border-left:4px solid}
+.fn.critical{background:var(--danger-bg);border-left-color:var(--danger)}
+.fn.warning{background:var(--warn-bg);border-left-color:var(--warn)}
+.fn.ok{background:var(--success-bg);border-left-color:var(--success)}
+.fn-h{display:flex;align-items:center;gap:7px;margin-bottom:5px}
+.fn-b{display:inline-block;font-size:10px;font-weight:700;text-transform:uppercase;padding:2px 8px;border-radius:20px}
+.fn.critical .fn-b{background:var(--danger);color:#fff}.fn.warning .fn-b{background:var(--warn);color:#fff}.fn.ok .fn-b{background:var(--success);color:#fff}
+.fn-t{font-weight:600;font-size:13px}
+.fn-d{font-size:12px;color:var(--muted);margin-bottom:7px}
+.fn-r{font-size:12px;background:rgba(255,255,255,.75);padding:7px 11px;border-radius:5px}
+/* VARIANCE */
+.vt{width:100%;border-collapse:collapse}
+.vt th{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:8px 10px;border-bottom:2px solid var(--border);background:var(--bg);text-align:right}
+.vt th:first-child{text-align:left}
+.vt td{padding:8px 10px;border-bottom:1px solid var(--border);font-size:12px;text-align:right}
+.vt td:first-child{text-align:left;font-weight:500;color:var(--text)}
+.vt .sh td{background:#F8FAFC;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;text-align:left}
+.vt .tr td{font-weight:700;background:#F1F5F9}
+.fav{color:var(--success);font-weight:600}.unf{color:var(--danger);font-weight:600}
+/* WATERFALL */
+.wf-bar{display:flex;align-items:center;gap:8px;margin:3px 0}
+.wf-lbl{width:220px;font-size:12px;text-align:right;color:var(--muted);flex-shrink:0}
+.wf-track{flex:1;background:var(--bg);border-radius:3px;height:20px;position:relative;overflow:hidden}
+.wf-fill{height:100%;border-radius:3px;position:absolute;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff}
+.wf-fill.pos{background:var(--success)}.wf-fill.neg{background:var(--danger)}.wf-fill.base{background:var(--primary)}
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 18px;border-radius:var(--rs);font-family:inherit;font-size:13px;font-weight:500;cursor:pointer;border:none;transition:all .18s}
+.btn-p{background:var(--primary);color:#fff}.btn-p:hover{background:var(--primary-d)}
+.btn-g{background:var(--success);color:#fff}.btn-g:hover{background:#047857}
+.btn-o{background:transparent;border:1px solid var(--border);color:var(--text)}.btn-o:hover{background:var(--bg)}
+.btn-lg{padding:12px 26px;font-size:14px;border-radius:var(--r)}
+/* ALERTS */
+.al{padding:12px 14px;border-radius:var(--rs);font-size:12px;margin-bottom:14px;display:flex;gap:8px}
+.al-i{background:var(--primary-l);color:#1E40AF;border:1px solid #BFDBFE}
+.al-w{background:var(--warn-bg);color:#92400E;border:1px solid #FDE68A}
+.al-d{background:var(--danger-bg);color:#991B1B;border:1px solid #FECACA}
+/* DUPONT */
+.dp-wrap{display:flex;flex-direction:column;align-items:center;gap:0;margin:16px 0}
+.dp-row{display:flex;gap:12px;align-items:center;justify-content:center}
+.dp-n{background:var(--primary);color:#fff;border-radius:var(--rs);padding:11px 18px;text-align:center;min-width:120px}
+.dp-n.sub{background:var(--bg);color:var(--text);border:1px solid var(--border)}
+.dp-n h4{font-size:10px;font-weight:600;text-transform:uppercase;opacity:.85;margin-bottom:2px}
+.dp-n .dv{font-size:19px;font-weight:700}
+.dp-c{width:2px;height:16px;background:var(--border);margin:0 auto}
+/* PROGRESS */
+.pb{height:5px;background:var(--border);border-radius:3px;overflow:hidden;margin-top:6px}
+.pf{height:100%;border-radius:3px;transition:width .4s}.pf.ok{background:var(--success)}.pf.warn{background:var(--warn)}.pf.danger{background:var(--danger)}
+/* ALTMAN Z */
+.z-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:20px;font-size:12px;font-weight:700}
+.z-safe{background:var(--success-bg);color:var(--success)}.z-grey{background:var(--warn-bg);color:var(--warn)}.z-dist{background:var(--danger-bg);color:var(--danger)}
+/* EMPTY */
+.es{text-align:center;padding:52px 20px;color:var(--muted)}.es .ic{font-size:44px;margin-bottom:14px}.es h3{font-size:17px;font-weight:600;color:var(--text);margin-bottom:6px}
+/* PRIORITY CHIPS */
+.pc{display:inline-block;padding:2px 9px;border-radius:20px;font-size:10px;font-weight:700}
+.pc.p1{background:#FEE2E2;color:#991B1B}.pc.p2{background:#FEF3C7;color:#92400E}.pc.p3{background:#D1FAE5;color:#065F46}
+/* DIVIDER */
+.dv-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:10px 0 6px;border-bottom:1px solid var(--border);margin-bottom:14px}
+/* SCORE RING */
+.score-wrap{text-align:center}
+.score-big{font-size:48px;font-weight:800;line-height:1}
+.score-lbl{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+/* RESPONSIVE */
+@media(max-width:768px){.con{padding:12px 10px}.cg{grid-template-columns:1fr}.kg{grid-template-columns:repeat(2,1fr)}.hdr{padding:10px 14px}.tabs{gap:2px}}
+@media print{.hdr,.tabs,.btn,.upz,.al-i{display:none!important}.sec{display:block!important;page-break-inside:avoid}.card{box-shadow:none;border:1px solid #E2E8F0;page-break-inside:avoid}.con{max-width:100%;padding:0}body{font-size:11px}}
+</style>
+</head>
+<body>
+<header class="hdr">
+  <div class="logo">$</div>
+  <div><h1>Diagnóstico Financiero Empresarial</h1><p>Motor analítico completo · Ratios · Varianza · Altman Z-Score · Flujo · Reporte Word / PDF</p></div>
+  <div class="hdr-r">
+    <button class="btn btn-o" onclick="resetAll()">↺ Limpiar</button>
+    <button class="btn btn-g btn-lg" onclick="downloadWord()" id="btnWord" style="display:none">⬇ Word</button>
+    <button class="btn btn-lg" onclick="downloadPDF()" id="btnPDF" style="display:none;background:#7C3AED;color:#fff">📄 PDF</button>
+    <button class="btn btn-p btn-lg" onclick="runAnalysis()">▶ Analizar</button>
+  </div>
+</header>
+<div class="con">
+  <div class="tabs" id="tabBar">
+    <button class="tab active" data-tab="entrada">📋 Datos</button>
+    <button class="tab" data-tab="resumen">📊 Resumen</button>
+    <button class="tab" data-tab="ratios">📐 Indicadores</button>
+    <button class="tab" data-tab="varianza">📉 Varianza</button>
+    <button class="tab" data-tab="flujo">💧 Flujo Caja</button>
+    <button class="tab" data-tab="riesgo">🛡️ Riesgo</button>
+    <button class="tab" data-tab="benchmark">🏆 Benchmark</button>
+    <button class="tab" data-tab="tendencia">📈 Tendencia</button>
+    <button class="tab" data-tab="hallazgos">🔍 Hallazgos</button>
+  </div>
+
+  <!-- ENTRADA -->
+  <div class="sec active" id="sec-entrada">
+    <div class="card">
+      <div class="ch"><div class="ci" style="background:#EFF6FF">🏢</div><h2>Perfil de la Empresa</h2></div>
+      <div class="fg">
+        <div class="fg2"><label>Empresa</label><input type="text" id="f-nombre" placeholder="Ej: Procesadora del Valle SAS"></div>
+        <div class="fg2"><label>Sector</label>
+          <select id="f-sector">
+            <option value="manufactura">Manufactura / Industria</option>
+            <option value="comercio">Comercio / Distribución</option>
+            <option value="servicios">Servicios</option>
+            <option value="salud">Salud / Clínica</option>
+            <option value="construccion">Construcción</option>
+            <option value="alimentos">Alimentos y Bebidas</option>
+            <option value="tecnologia">Tecnología / Software</option>
+            <option value="otro">Otro</option>
+          </select>
+        </div>
+        <div class="fg2"><label>País / Moneda</label>
+          <select id="f-moneda">
+            <option value="COP">Colombia · COP</option>
+            <option value="MXN">México · MXN</option>
+            <option value="CLP">Chile · CLP</option>
+            <option value="USD">EE.UU. / Internacional · USD</option>
+            <option value="PEN">Perú · PEN</option>
+            <option value="ARS">Argentina · ARS</option>
+            <option value="EUR">Europa · EUR</option>
+            <option value="BRL">Brasil · BRL</option>
+          </select>
+        </div>
+        <div class="fg2"><label>Periodo actual (año)</label><input type="number" id="f-anio" value="2024" min="2000" max="2030"></div>
+        <div class="fg2"><label>Número de empleados</label><input type="number" id="f-emp" value="0" min="0" placeholder="0 = no aplica"></div>
+        <div class="fg2"><label>Unidad de cifras</label>
+          <select id="f-unidad">
+            <option value="1">Unidades</option>
+            <option value="1000">Miles</option>
+            <option value="1000000">Millones</option>
+          </select>
+        </div>
+        <div class="fg2"><label>Tasa impositiva (%)</label><input type="number" id="f-tax" value="35" min="0" max="60"></div>
+        <div class="fg2"><label>Consultor / Firma</label><input type="text" id="f-consultor" placeholder="Nombre del consultor"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="ch"><div class="ci" style="background:#ECFDF5">📂</div><h2>Cargar Archivo Financiero</h2>
+        <button class="btn btn-p" style="margin-left:auto" onclick="runAnalysis()">▶ Analizar con Datos Demo</button>
+      </div>
+      <div class="al al-i">
+        ℹ️ Los datos de ejemplo ya están cargados. Presiona <strong>▶ Analizar con Datos Demo</strong> para ver el diagnóstico completo, o carga tu propio archivo Excel/CSV.
+      </div>
+      <div class="upz" id="dropZone" onclick="document.getElementById('fileInput').click()"
+           ondragover="event.preventDefault();this.classList.add('drag')"
+           ondragleave="this.classList.remove('drag')"
+           ondrop="handleDrop(event)">
+        <div class="ic">📊</div>
+        <h3>Arrastra tu archivo aquí o haz clic para seleccionar</h3>
+        <p>Soporta .xlsx · .xls · .csv — máx 10 MB · Detecta estructura automáticamente</p>
+        <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" onchange="handleFile(event)">
+      </div>
+      <div id="fileStatus" style="margin-top:10px;font-size:12px;color:var(--muted)"></div>
+    </div>
+
+    <div class="card">
+      <div class="ch"><div class="ci" style="background:#F5F3FF">⚖️</div><h2>Balance General</h2><span style="margin-left:auto;font-size:11px;color:var(--muted)">Año actual · Año anterior</span></div>
+      <div style="overflow-x:auto"><table class="dt"><thead><tr><th style="width:44%">Concepto</th><th style="text-align:right">Año Actual</th><th style="text-align:right">Año Anterior</th></tr></thead><tbody id="tBal"></tbody></table></div>
+    </div>
+    <div class="card">
+      <div class="ch"><div class="ci" style="background:#FFF7ED">📈</div><h2>Estado de Resultados (P&G)</h2></div>
+      <div style="overflow-x:auto"><table class="dt"><thead><tr><th style="width:44%">Concepto</th><th style="text-align:right">Año Actual</th><th style="text-align:right">Año Anterior</th></tr></thead><tbody id="tPyg"></tbody></table></div>
+    </div>
+  </div>
+
+  <!-- RESUMEN -->
+  <div class="sec" id="sec-resumen"><div id="d-resumen"><div class="es"><div class="ic">📊</div><h3>Ejecuta el análisis para ver el resumen</h3><p>Completa los datos y presiona ▶ Analizar</p></div></div></div>
+  <!-- RATIOS -->
+  <div class="sec" id="sec-ratios"><div id="d-ratios"><div class="es"><div class="ic">📐</div><h3>Indicadores financieros</h3><p>Ejecuta el análisis primero</p></div></div></div>
+  <!-- VARIANZA -->
+  <div class="sec" id="sec-varianza"><div id="d-varianza"><div class="es"><div class="ic">📉</div><h3>Análisis de varianza YoY</h3><p>Requiere datos de dos periodos</p></div></div></div>
+  <!-- FLUJO -->
+  <div class="sec" id="sec-flujo"><div id="d-flujo"><div class="es"><div class="ic">💧</div><h3>Estado de Flujo de Caja</h3><p>Ejecuta el análisis primero</p></div></div></div>
+  <!-- BENCHMARK -->
+  <div class="sec" id="sec-benchmark"><div id="d-benchmark"><div class="es"><div class="ic">🏆</div><h3>Benchmarking Sectorial</h3><p>Ejecuta el análisis primero</p></div></div></div>
+  <!-- TENDENCIA -->
+  <div class="sec" id="sec-tendencia"><div id="d-tendencia"><div class="es"><div class="ic">📈</div><h3>Análisis de Tendencia</h3><p>Carga un archivo con múltiples años para ver tendencias</p></div></div></div>
+  <!-- RIESGO -->
+  <div class="sec" id="sec-riesgo"><div id="d-riesgo"><div class="es"><div class="ic">🛡️</div><h3>Análisis de riesgo financiero</h3><p>Ejecuta el análisis primero</p></div></div></div>
+  <!-- HALLAZGOS -->
+  <div class="sec" id="sec-hallazgos"><div id="d-hallazgos"><div class="es"><div class="ic">🔍</div><h3>Hallazgos y recomendaciones</h3><p>Ejecuta el análisis primero</p></div></div></div>
+</div>
+<script>
+// ===================== DATA SCHEMA =====================
+const BAL = [
+  {id:'',l:'ACTIVO CORRIENTE',t:'s'},
+  {id:'cash',l:'Efectivo y equivalentes de caja',t:'i'},
+  {id:'investments',l:'Inversiones temporales / CDTs',t:'i'},
+  {id:'receivables',l:'Cuentas por cobrar clientes (bruto)',t:'i'},
+  {id:'allowance',l:'Provisión cuentas incobrables (–)',t:'i'},
+  {id:'inventory',l:'Inventarios',t:'i'},
+  {id:'prepaid',l:'Gastos pagados por anticipado',t:'i'},
+  {id:'otherCA',l:'Otros activos corrientes',t:'i'},
+  {id:'totalCA',l:'TOTAL ACTIVO CORRIENTE',t:'tot',f:b=>b.cash+b.investments+b.receivables-b.allowance+b.inventory+b.prepaid+b.otherCA},
+  {id:'',l:'ACTIVO NO CORRIENTE',t:'s'},
+  {id:'ppe',l:'Propiedad, planta y equipo (bruto)',t:'i'},
+  {id:'accDepr',l:'Depreciación acumulada (–)',t:'i'},
+  {id:'intangibles',l:'Intangibles / Marcas / Patentes',t:'i'},
+  {id:'goodwill',l:'Goodwill / Crédito mercantil',t:'i'},
+  {id:'ltInvestments',l:'Inversiones LP / Participaciones',t:'i'},
+  {id:'otherNCA',l:'Otros activos no corrientes',t:'i'},
+  {id:'totalNCA',l:'TOTAL ACTIVO NO CORRIENTE',t:'tot',f:b=>b.ppe-b.accDepr+b.intangibles+b.goodwill+b.ltInvestments+b.otherNCA},
+  {id:'totalA',l:'TOTAL ACTIVO',t:'tot',f:b=>b.totalCA+b.totalNCA},
+  {id:'',l:'PASIVO CORRIENTE',t:'s'},
+  {id:'shortDebt',l:'Obligaciones financieras CP / Créditos',t:'i'},
+  {id:'payables',l:'Proveedores / Cuentas por pagar',t:'i'},
+  {id:'taxPayable',l:'Impuestos por pagar / Diferidos',t:'i'},
+  {id:'laborPayable',l:'Obligaciones laborales CP',t:'i'},
+  {id:'deferredRevCP',l:'Ingresos diferidos CP',t:'i'},
+  {id:'otherCL',l:'Otros pasivos corrientes',t:'i'},
+  {id:'totalCL',l:'TOTAL PASIVO CORRIENTE',t:'tot',f:b=>b.shortDebt+b.payables+b.taxPayable+b.laborPayable+b.deferredRevCP+b.otherCL},
+  {id:'',l:'PASIVO NO CORRIENTE',t:'s'},
+  {id:'longDebt',l:'Deuda largo plazo (bonos, créditos LP)',t:'i'},
+  {id:'deferredTax',l:'Impuesto diferido LP',t:'i'},
+  {id:'pensionLiab',l:'Pasivo pensional / Prima servicios LP',t:'i'},
+  {id:'otherNCL',l:'Otros pasivos no corrientes',t:'i'},
+  {id:'totalNCL',l:'TOTAL PASIVO NO CORRIENTE',t:'tot',f:b=>b.longDebt+b.deferredTax+b.pensionLiab+b.otherNCL},
+  {id:'totalL',l:'TOTAL PASIVO',t:'tot',f:b=>b.totalCL+b.totalNCL},
+  {id:'',l:'PATRIMONIO / CAPITAL CONTABLE',t:'s'},
+  {id:'capitalStock',l:'Capital suscrito y pagado',t:'i'},
+  {id:'premium',l:'Prima en colocación de acciones',t:'i'},
+  {id:'reserves',l:'Reservas legales y estatutarias',t:'i'},
+  {id:'retainedEarnings',l:'Utilidades retenidas / Superávit',t:'i'},
+  {id:'otherEq',l:'Otro resultado integral / OCI',t:'i'},
+  {id:'totalEq',l:'TOTAL PATRIMONIO',t:'tot',f:b=>b.capitalStock+b.premium+b.reserves+b.retainedEarnings+b.otherEq},
+  {id:'totalLP',l:'TOTAL PASIVO + PATRIMONIO',t:'tot',f:b=>b.totalL+b.totalEq},
+];
+
+const PYG = [
+  {id:'revenue',l:'Ingresos operacionales netos',t:'i'},
+  {id:'otherRevenue',l:'Otros ingresos operacionales',t:'i'},
+  {id:'totalRevenue',l:'TOTAL INGRESOS',t:'tot',f:p=>p.revenue+p.otherRevenue},
+  {id:'',l:'COSTOS',t:'s'},
+  {id:'cogs',l:'Costo de ventas / Costo de producción',t:'i'},
+  {id:'grossProfit',l:'UTILIDAD BRUTA',t:'tot',f:p=>p.totalRevenue-p.cogs},
+  {id:'',l:'GASTOS OPERACIONALES',t:'s'},
+  {id:'selling',l:'Gastos de ventas y distribución',t:'i'},
+  {id:'admin',l:'Gastos administrativos y generales',t:'i'},
+  {id:'depreciation',l:'Depreciación y amortización',t:'i'},
+  {id:'provision',l:'Provisiones y deterioro de activos',t:'i'},
+  {id:'totalOpEx',l:'TOTAL GASTOS OPERACIONALES',t:'tot',f:p=>p.selling+p.admin+p.depreciation+p.provision},
+  {id:'ebit',l:'EBIT — Utilidad Operacional',t:'tot',f:p=>p.grossProfit-p.totalOpEx},
+  {id:'ebitda',l:'EBITDA',t:'tot',f:p=>p.ebit+p.depreciation+p.provision},
+  {id:'',l:'OTROS INGRESOS / EGRESOS',t:'s'},
+  {id:'interestExp',l:'Gasto financiero (intereses deuda)',t:'i'},
+  {id:'interestInc',l:'Ingresos financieros / rendimientos',t:'i'},
+  {id:'fxGain',l:'Diferencia en cambio (neta)',t:'i'},
+  {id:'otherNonOp',l:'Otros no operacionales (neto)',t:'i'},
+  {id:'ebt',l:'UTILIDAD ANTES DE IMPUESTOS (EBT)',t:'tot',f:p=>p.ebit-p.interestExp+p.interestInc+p.fxGain+p.otherNonOp},
+  {id:'taxes',l:'Impuesto de renta (corriente + diferido)',t:'i'},
+  {id:'netIncome',l:'UTILIDAD NETA',t:'tot',f:p=>p.ebt-p.taxes},
+  {id:'',l:'DISTRIBUCIÓN',t:'s'},
+  {id:'dividends',l:'Dividendos decretados / pagados',t:'i'},
+  {id:'retainedNet',l:'UTILIDAD RETENIDA DEL PERÍODO',t:'tot',f:p=>p.netIncome-p.dividends},
+];
+
+// State
+const S={b:{},bp:{},p:{},pp:{},r:{},rp:{},cf:{},findings:[],score:0,analyzed:false,years:[]};
+
+// ===================== TABLE BUILD =====================
+function buildTables(){
+  buildT(BAL,'tBal','bal');
+  buildT(PYG,'tPyg','pyg');
+}
+function buildT(rows,id,px){
+  const tb=document.getElementById(id); tb.innerHTML='';
+  rows.forEach(row=>{
+    const tr=document.createElement('tr');
+    if(row.t==='s'){tr.className='sh';tr.innerHTML=`<td colspan="3">${row.l}</td>`;}
+    else if(row.t==='tot'){
+      tr.className='tr';
+      tr.innerHTML=`<td>${row.l}</td><td style="text-align:right"><span id="${px}-${row.id}-c">0</span></td><td style="text-align:right"><span id="${px}-${row.id}-p" style="color:var(--muted)">0</span></td>`;
+    } else {
+      tr.innerHTML=`<td>${row.l}</td><td style="text-align:right"><input type="number" id="${px}-${row.id}-c" value="0" step="any" oninput="recalc('${px}','${rows===BAL?'b':'p'}')"></td><td style="text-align:right"><input type="number" id="${px}-${row.id}-p" value="0" step="any" oninput="recalc('${px}','${rows===BAL?'b':'p'}')"></td>`;
+    }
+    tb.appendChild(tr);
+  });
+}
+function readT(rows,px,per){
+  const sfx=per==='c'?'-c':'-p', d={};
+  rows.forEach(r=>{if(r.t==='i'&&r.id){const e=document.getElementById(`${px}-${r.id}${sfx}`);d[r.id]=e?parseFloat(e.value)||0:0;}});
+  rows.forEach(r=>{if(r.t==='tot'&&r.id&&r.f)d[r.id]=r.f(d);});
+  return d;
+}
+function recalc(px,type){
+  const rows=type==='b'?BAL:PYG;
+  ['c','p'].forEach(sfx=>{
+    const d=readT(rows,px,sfx);
+    rows.forEach(r=>{if(r.t==='tot'&&r.id){const e=document.getElementById(`${px}-${r.id}-${sfx}`);if(e)e.textContent=fmt(d[r.id]);}});
+  });
+}
+
+// ===================== FORMAT HELPERS =====================
+const fmt=(v,d=0)=>(v===undefined||v===null||isNaN(v))?'–':new Intl.NumberFormat('es-CO',{minimumFractionDigits:d,maximumFractionDigits:d}).format(v);
+const fmtP=v=>isNaN(v)||!isFinite(v)?'–':(v*100).toFixed(1)+'%';
+const fmtX=(v,d=2)=>isNaN(v)||!isFinite(v)?'–':v.toFixed(d)+'x';
+const fmtD=(v,d=0)=>isNaN(v)||!isFinite(v)?'–':v.toFixed(d)+'d';
+const safe=(v,fallback=0)=>(isNaN(v)||!isFinite(v))?fallback:v;
+
+// ===================== ULTRA-SMART FILE PARSER =====================
+// Maps every common variation of account names across Latin American countries
+const BMAP={
+  // CASH
+  cash:/efectivo|caja(?!\s+de\s+pens)|bancos?|disponible|tesoreri|cash|equivalentes?\s+de\s+(efectivo|caja)|efectivo\s+o\s+equivalentes|efectivo\s+al\s+final/i,
+  investments:/inversiones?\s+(temp|corto|financ|cdts?)|cdt|titulos?\s+(de\s+)?valor|nota\s+\d|depositos?\s+a\s+termino/i,
+  receivables:/cuentas?\s+por\s+cobrar|clientes?|deudores?\s+(comerciales?|clientes?)|cartera(?!\s+colectiva)|receivabl|c\s*x\s*c|comerciales?\s+y\s+otras?\s+cuentas?\s+a\s+cobrar|cuentas?\s+comerciales?\s+por\s+cobrar/i,
+  allowance:/provision.*incobr|deterioro.*(cartera|cuentas)|allowance|estimacion.*cuentas|incobrables/i,
+  inventory:/inventario|existencia|stocks?|almacen|producto\s+(terminado|en\s+proceso)|materia\s+prima|mercancia(?!s?\s+vendidas?)/i,
+  prepaid:/anticipos?|pagos?\s+anticipados?|prepaid|gastos\s+(anticipados?|diferidos?\s+cp)|activos?\s+diferidos?\s+cp/i,
+  otherCA:/otros?\s+activos?\s+(corrientes?|cp)|miscelaneo.*activo\s+corriente|activos?\s+biologicos/i,
+  ppe:/propiedad.*planta|activo\s+fijo|inmovilizado\s+material|maquinaria|equipos?\s+(bruto|neto|prod)|plant.*equip|terrenos?\s+y\s+edifici/i,
+  accDepr:/depreciacion\s+(acumulada|ac)|amortizacion\s+acum|depr.*acum/i,
+  goodwill:/goodwill|credito\s+mercantil|llave.*negocio|plusvalia|fondo\s+de\s+comercio|intangibles?\s+y\s+valor\s+llave|otros?\s+activos?\s+intangibles/i,
+  intangibles:/(?!.*y\s+valor\s+llave)(?!.*otros?\s+activos?\s+intangibles).*intangibles?|marcas?|patentes?|licencias?|software|derechos|concesiones?/i,
+  ltInvestments:/inversiones?\s+(lp|largo|permanentes?|asociadas?|filiales?|subsidiarias?)|participaciones?|metodo\s+de\s+participacion/i,
+  otherNCA:/otros?\s+activos?\s+(no\s+corrientes?|lp|largo)|activos?\s+diferidos?\s+lp|activos?\s+por\s+derecho|activos?\s+no\s+corrientes?\s+por\s+impuesto/i,
+  shortDebt:/obligaciones?\s+(financieras?|bancarias?).*cp|creditos?\s+y\s+prestamos?\s+corrientes|creditos?.*cp|prestamos?.*corto|deuda.*cp|porcion\s+(corriente|cp).*deuda|short.term\s+debt|sobregiros?/i,
+  payables:/proveedores?|cuentas?\s+por\s+pagar|acreedores?\s+(comerciales?|varios)|accounts?\s+payabl|c\s*x\s*p|comerciales?\s+y\s+otras?\s+cuentas?\s+a\s+pagar|cuentas?\s+comerciales?\s+por\s+pagar/i,
+  taxPayable:/impuestos?.*por\s+pagar|impuestos?\s+(corrientes?|diferidos?\s+cp)|obligaciones?\s+fiscales?|iva\s+por\s+pagar|retencion|pasivos?\s+corrientes?\s+por\s+impuesto/i,
+  laborPayable:/obligaciones?\s+(laborales?|sociales?).*cp|beneficios?\s+empleados?.*cp|nomina\s+por\s+pagar|cesantias?|salarios?\s+por\s+pagar|prestaciones|provisiones?\s+y\s+beneficios?\s+para\s+los?\s+empleados/i,
+  deferredRevCP:/ingresos?\s+(diferidos?|anticipados?|recibidos?\s+por\s+anticipado).*cp|anticipos?\s+de\s+clientes/i,
+  otherCL:/otros?\s+pasivos?\s+(corrientes?|cp)|pasivos?\s+estimados?|provisiones?\s+cp|ingresos?\s+diferidos.*gastos\s+devengados.*corrient/i,
+  longDebt:/deuda.*lp|obligaciones?.*financieras?.*lp|bonos?|credito.*largo|prestamo.*largo|long.term\s+debt|leasing|arrendamiento\s+financiero|creditos?\s+y\s+prestamos?\s+no\s+corrientes/i,
+  deferredTax:/impuesto\s+diferido\s+(lp|pasivo|no\s+corriente)|activos?\s+no\s+corrientes?\s+por\s+impuesto\s+diferido/i,
+  pensionLiab:/pasivo\s+pension|obligaciones?\s+pension|prima\s+servicios?\s+lp|pensiones?|jubilacion/i,
+  otherNCL:/otros?\s+pasivos?\s+(no\s+corrientes?|lp|largo)|provisiones?\s+(lp|largo)|ingresos?\s+diferidos.*gastos\s+devengados.*no\s+c/i,
+  capitalStock:/capital\s+(suscrito|pagado|social|emitido|autorizado)|acciones?\s+(emitidas?|pagadas?|en\s+circulacion)|share\s+capital|aportes?\s+sociales?/i,
+  premium:/prima\s+(en\s+colocacion|de\s+emision)|adicional\s+capital|prima\s+de\s+capital/i,
+  reserves:/reservas?\s+(legales?|estatutarias?|voluntarias?|tecnicas?|obligatorias?)|otras?\s+reservas/i,
+  retainedEarnings:/utilidades?\s+(retenidas?|acumuladas?|del\s+ejercicio|de\s+ejercicios?\s+anteriores?|no\s+distribuidas?)|superavit.*acumulado|ganancias?\s+(retenidas?|acumuladas?)|deficit\s+acumulado|resultado\s+(del\s+ejercicio|acumulado)|perdida\s+acumulada|resultados?\s+acumulados/i,
+  otherEq:/otro\s+resultado\s+integral|oci|valorizacion|ajuste.*patrimonio|superavit\s+de\s+valorizacion|revalorizacion|otros?\s+componentes?\s+del\s+patrimonio/i,
+};
+const PMAP={
+  revenue:/ingresos?\s*(operacionales?|netos?|ordinarios?|por\s+actividades?\s+ordinarias?|por\s+ventas?)|ventas?\s*(netas?|totales?|brutas?)|cifra\s+de\s+negocios|revenue|sales|facturaci[oó]n|ingresos?\s+netos?\s+por\s+ventas/i,
+  otherRevenue:/otros?\s+ingresos?\s*(operacionales?|operativos?)|ingresos?\s+por\s+servicios?\s*(otros?)?|ingresos?\s+diversos|otros?\s+resultados?\s+operativos?\s+netos?/i,
+  cogs:/costo\s*(de\s*)?(ventas?|producci[oó]n|servicio|mercanc[ií]as?\s+vendidas?|mercanc[ií]as?|lo\s+vendido)|costo\s+directo|cost\s+of\s+(goods?|revenue|sales)|cmv|costo\s+de\s+la\s+mercanc[ií]a/i,
+  selling:/gastos?\s*(de\s*)?(ventas?\s+y\s+distribuci[oó]n|ventas?|distribuci[oó]n|comerciales?|mercadeo|marketing|publicidad)|comisiones?\s+de\s+ventas?/i,
+  admin:/gastos?\s*(de\s*)?(admin|generales?|operacionales?\s+admin)|gastos?\s+operacionales?\s+de\s+administraci[oó]n|overheads?|personal\s+administrativo|gastos?\s+administrativos/i,
+  depreciation:/depreciaci[oó]n.*amort|amort.*depreciaci[oó]n|d&a|deprec|amortizaci[oó]n\s+de\s+intangibles?|gasto\s+depreciaci[oó]n|depreciaci[oó]n\s+y\s+deterioro/i,
+  provision:/provisiones?|deterioro\s+(de\s+)?(activos?|cartera|cuentas?\s+por\s+cobrar)|impairment|castigos?\s+de\s+cartera/i,
+  interestExp:/gastos?\s*(financieros?|de\s+intereses?)|intereses?\s+(pagados?|deuda|costo|sobre\s+pr[eé]stamos?)|costo\s+(de\s+la\s+)?deuda|interest\s+expense|costo\s+financiero/i,
+  interestInc:/ingresos?\s*(financieros?|por\s+intereses?)|rendimientos?\s*(financieros?)?|interest\s+income|productos?\s+financieros?/i,
+  fxGain:/diferencia\s+en\s+cambio|p[eé]rdida.*ganancia.*cambiari|ganancia.*p[eé]rdida.*cambiari|fx|exchange|ajuste\s+por\s+tipo\s+de\s+cambio/i,
+  otherNonOp:/otros?\s+(ingresos?\s+)?(no\s+operacionales?|extraordinarios?)|resultado\s+no\s+operacional|ingresos?\s+y\s+gastos?\s+no\s+operacionales?|partidas?\s+extraordinarias?/i,
+  taxes:/(?<!pasivos?\s+corrientes?\s+por\s+)impuesto\s*(de\s+renta|sobre\s+(la\s+)?renta|a\s+las?\s+ganancias?|a\s+la\s+renta)|provisi[oó]n.*impuesto|income\s+tax|isr|impuesto\s+corriente(?!\s+por\s+pagar)|gasto\s+por\s+impuesto/i,
+  netIncome:/utilidad\s*(neta|del\s+ejercicio|del\s+per[ií]odo)|ganancia\s*(neta|\(p[eé]rdida\)\s+neta)|resultado\s+(neto|del\s+ejercicio|del\s+per[ií]odo)|net\s+income|p[eé]rdida\s+(neta|del\s+ejercicio)|ganancias?\s+despu[eé]s\s+de\s+impuestos/i,
+  dividends:/dividendos?\s+pagados?|dividendos?|utilidades?\s+distribuidas?|distribuciones?\s+a\s+(socios|accionistas)/i,
+};
+
+function matchField(text, mapObj){
+  const t=(text||'').toString().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim();
+  for(const [field,rx] of Object.entries(mapObj)){
+    if(rx.test(t)) return field;
+  }
+  return null;
+}
+
+// Regex for detecting total/subtotal rows in user files — maps to computed fields
+const TMAP={
+  totalCA:/total\s+(activos?\s+(corrientes?|circulantes?|cp))|activos?\s+corrientes?\s+totales?|^activos?\s+corrientes?$/i,
+  totalNCA:/total\s+(activos?\s+(no\s+corrientes?|fijos?|lp))|activos?\s+no\s+corrientes?\s+totales?|^activos?\s+no\s+corrientes?$/i,
+  totalA:/total\s+activos?(?!\s+(corr|no\s+corr|fij|circ|cp|lp))|activos?\s+totales?/i,
+  totalCL:/total\s+(pasivos?\s+(corrientes?|circulantes?|cp))|pasivos?\s+corrientes?\s+totales?|^pasivos?\s+corrientes?$/i,
+  totalNCL:/total\s+(pasivos?\s+(no\s+corrientes?|lp))|pasivos?\s+no\s+corrientes?\s+totales?|^pasivos?\s+no\s+corrientes?$/i,
+  totalL:/total\s+pasivos?(?!\s+(corr|no\s+corr|circ|cp|lp))|pasivos?\s+totales?/i,
+  totalEq:/total\s+(de\s+)?(patrimonio|capital\s+contable|equity)(?!\s+y\s+pasivos)|patrimonio\s+(total|neto)(?!\s+atribuible)/i,
+  totalRevenue:/total\s+(de\s+)?ingresos?\s*(operacionales?|operativo|netos?)?|ingresos?\s+totales?|total\s+ingreso\s+operativo/i,
+  grossProfit:/utilidad\s+bruta|ganancia\s+bruta|margen\s+bruto|gross\s+profit/i,
+  opExpenses:/total\s+gastos?\s*(operacionales?|operativos?)|gastos?\s+operacionales?\s+totales?/i,
+  ebit:/utilidad\s+operacional|ganancia\s+operativa|resultado\s+operacional|operating\s+(income|profit)|ebit(?!da)|ganancia\s+operativa\s*\(ebit\)/i,
+  ebitda:/^ebitda$/i,
+  ebt:/utilidad\s+antes\s+de\s+impuestos?|ganancias?\s+antes\s+de\s+impuestos?|resultado\s+antes\s+de\s+impuestos?|income\s+before\s+tax|ebt/i,
+};
+
+function parseVal(raw){
+  const s=String(raw||'').replace(/[$,\s]/g,'').replace(/\(([0-9.]+)\)/,'-$1');
+  return parseFloat(s.replace(/[^0-9.\-]/g,''))||0;
+}
+
+function parseSheet(sheet, isBalance){
+  const data=XLSX.utils.sheet_to_json(sheet,{header:1,defval:'',raw:false});
+  const map=isBalance?BMAP:PMAP;
+  const result={};
+  const totals={};
+  let mapped=0;
+  const signSafeFields=['retainedEarnings','otherEq','fxGain','otherNonOp','netIncome'];
+  let lastField=null,lastC=null,lastP=null;
+  let inCashFlow=false;
+  data.forEach(row=>{
+    const label=String(row[0]||'').trim();
+    if(!label) return;
+    const tn=label.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim();
+    if(/flujo\s+de\s+efectivo|cash\s+flow|estado\s+de\s+flujo/.test(tn)) inCashFlow=true;
+    for(const [tid,rx] of Object.entries(TMAP)){
+      if(rx.test(tn)){
+        totals[tid]={c:parseVal(row[1]),p:parseVal(row[2])};
+        break;
+      }
+    }
+    if(inCashFlow) return;
+    const field=matchField(label,map);
+    if(!field) return;
+    const cur=parseVal(row[1]);
+    const pri=parseVal(row[2]);
+    const signSafe=signSafeFields.includes(field);
+    const vc=signSafe?cur:Math.abs(cur);
+    const vp=signSafe?pri:Math.abs(pri);
+    if(result[field]!==undefined){
+      if(field===lastField && vc===lastC && vp===lastP) return;
+      const noAccum=['otherRevenue','netIncome','otherNonOp'];
+      if(noAccum.includes(field)) return;
+      result[field].c+=vc;
+      result[field].p+=vp;
+    } else {
+      result[field]={c:vc,p:vp};
+      mapped++;
+    }
+    lastField=field; lastC=vc; lastP=vp;
+  });
+  return {result,mapped,totals};
+}
+
+function applyParsed(result, px, mapObj){
+  Object.entries(result).forEach(([field,{c,p}])=>{
+    const ec=document.getElementById(`${px}-${field}-c`);
+    const ep=document.getElementById(`${px}-${field}-p`);
+    if(ec) ec.value=c;
+    if(ep) ep.value=p;
+  });
+}
+
+function handleDrop(e){
+  e.preventDefault();document.getElementById('dropZone').classList.remove('drag');
+  const f=e.dataTransfer.files[0]; if(f) processFile(f);
+}
+function handleFile(e){processFile(e.target.files[0]);}
+
+function processFile(file){
+  if(!file) return;
+  document.getElementById('fileStatus').innerHTML=`⏳ Procesando <strong>${file.name}</strong>...`;
+  const reader=new FileReader();
+  reader.onload=function(e){
+    try{
+      const wb=XLSX.read(e.target.result,{type:'binary'});
+      let balSheet=null,pygSheet=null,msgs=[];
+
+      // Try to detect by sheet name
+      wb.SheetNames.forEach(name=>{
+        const nl=name.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+        if(!balSheet&&/balance|activo|situacion|posicion|estado\s+fin|esf|b\.?g/i.test(nl)) balSheet=wb.Sheets[name];
+        if(!pygSheet&&/pyg|p&g|p\s*y\s*g|resultado|renta|ganancia|perdida|ingreso|income|estado.*resultado|e\.?r\.?i/i.test(nl)) pygSheet=wb.Sheets[name];
+      });
+      // Fallback: scan content of each sheet
+      if(!balSheet||!pygSheet){
+        wb.SheetNames.forEach(name=>{
+          const sh=wb.Sheets[name];
+          const d=XLSX.utils.sheet_to_json(sh,{header:1,defval:'',raw:false});
+          const txt=d.slice(0,50).map(r=>String(r[0]||'')).join('\n').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+          const hasBal=/efectivo|inventario|patrimonio|activo.?corriente|propiedad.*planta|cuentas?\s+(por\s+cobrar|comerciales)|activos?\s+totales/.test(txt);
+          const hasPyg=/ventas?\s+netas?|ingresos?\s+(operac|netos?\s+por)|costo\s+de\s+(venta|mercancia)|utilidad\s+bruta|ganancia\s+bruta|ingreso\s+operativo/.test(txt);
+          if(!balSheet&&hasBal) balSheet=sh;
+          if(!pygSheet&&hasPyg) pygSheet=sh;
+          // Single sheet with both Balance and PYG
+          if(hasBal&&hasPyg&&!balSheet) balSheet=sh;
+          if(hasBal&&hasPyg&&!pygSheet) pygSheet=sh;
+        });
+      }
+      // Last resort: if only 1 sheet, use it for both
+      if(!balSheet) balSheet=wb.Sheets[wb.SheetNames[0]];
+      if(!pygSheet) pygSheet=wb.SheetNames.length>1?wb.Sheets[wb.SheetNames[1]]:balSheet;
+
+      // Helper: fill gaps using detected subtotals
+      function fillBalGaps(result,totals){
+        if(totals.totalCA && !result.cash && !result.receivables && !result.inventory)
+          result.otherCA=totals.totalCA;
+        if(totals.totalNCA && !result.ppe && !result.intangibles)
+          result.otherNCA=totals.totalNCA;
+        if(totals.totalCL && !result.shortDebt && !result.payables)
+          result.otherCL=totals.totalCL;
+        if(totals.totalNCL && !result.longDebt)
+          result.otherNCL=totals.totalNCL;
+        if(totals.totalEq && !result.capitalStock && !result.retainedEarnings)
+          result.retainedEarnings=totals.totalEq;
+      }
+      function fillPygGaps(result,totals){
+        if(totals.totalRevenue && !result.revenue)
+          result.revenue=totals.totalRevenue;
+        if(totals.grossProfit && result.revenue && !result.cogs){
+          const gp=totals.grossProfit;
+          const rev=result.revenue?.c||totals.totalRevenue?.c||0;
+          const revP=result.revenue?.p||totals.totalRevenue?.p||0;
+          result.cogs={c:Math.abs(rev-(gp.c||0)),p:Math.abs(revP-(gp.p||0))};
+        }
+        if(totals.ebit && !result.selling && !result.admin){
+          const ebitV=totals.ebit;
+          const gp=totals.grossProfit||{c:0,p:0};
+          const gpC=gp.c||(result.revenue?.c||0)-(result.cogs?.c||0);
+          const gpP=gp.p||(result.revenue?.p||0)-(result.cogs?.p||0);
+          result.admin={c:Math.abs(gpC-(ebitV.c||0)),p:Math.abs(gpP-(ebitV.p||0))};
+        }
+        if(totals.ebt && !result.interestExp){
+          const ebt=totals.ebt;
+          const ebit=totals.ebit||{c:0,p:0};
+          const diff_c=(ebit.c||0)-(ebt.c||0);
+          const diff_p=(ebit.p||0)-(ebt.p||0);
+          if(diff_c>0) result.interestExp={c:diff_c,p:Math.max(0,diff_p)};
+        }
+      }
+
+      // Clear all form fields before applying parsed data
+      Object.keys(BMAP).forEach(f=>{['c','p'].forEach(s=>{const e=document.getElementById(`bal-${f}-${s}`);if(e)e.value=0;});});
+      Object.keys(PMAP).forEach(f=>{['c','p'].forEach(s=>{const e=document.getElementById(`pyg-${f}-${s}`);if(e)e.value=0;});});
+
+      // Detect single-sheet layout (Balance + PYG on same sheet)
+      if(balSheet && balSheet===pygSheet){
+        const {result,mapped,totals}=parseSheet(balSheet,true);
+        const {result:r2,mapped:m2,totals:t2}=parseSheet(balSheet,false);
+        fillBalGaps(result,totals);
+        Object.assign(totals,t2);
+        fillPygGaps(r2,totals);
+        applyParsed(result,'bal',BMAP);
+        applyParsed(r2,'pyg',PMAP);
+        msgs.push(`Hoja única: ${mapped} bal + ${m2} pyg mapeadas${Object.keys(totals).length?` + ${Object.keys(totals).length} subtotales`:''}`);
+      } else {
+        if(balSheet){
+          const {result,mapped,totals}=parseSheet(balSheet,true);
+          fillBalGaps(result,totals);
+          applyParsed(result,'bal',BMAP);
+          msgs.push(`Balance: ${mapped} cuentas mapeadas${Object.keys(totals).length?` + ${Object.keys(totals).length} subtotales`:''}`);
+        }
+        if(pygSheet){
+          const {result,mapped,totals}=parseSheet(pygSheet,false);
+          fillPygGaps(result,totals);
+          applyParsed(result,'pyg',PMAP);
+          msgs.push(`P&G: ${mapped} cuentas mapeadas${Object.keys(totals).length?` + ${Object.keys(totals).length} subtotales`:''}`);
+        }
+      }
+      recalc('bal','b'); recalc('pyg','p');
+      // Multi-year: detect if there are >2 data columns
+      S.years=[];
+      const anioBase=parseInt(document.getElementById('f-anio').value)||2024;
+      // Re-read sheets with all columns
+      if(balSheet&&pygSheet){
+        const balData=XLSX.utils.sheet_to_json(balSheet,{header:1,defval:'',raw:false});
+        const pygData=XLSX.utils.sheet_to_json(pygSheet,{header:1,defval:'',raw:false});
+        const maxCols=Math.max(...balData.concat(pygData).map(r=>r.length));
+        // Detect year labels from headers
+        const yearLabels=[];
+        const allData=balData.concat(pygData);
+        for(const row of allData){
+          if(!row||!row[1]) continue;
+          const h1=String(row[1]).trim();
+          if(/^(19|20)\d{2}$/.test(h1)){
+            for(let c=1;c<Math.min(row.length,12);c++){
+              const hv=String(row[c]||'').trim().replace(/\s/g,'');
+              if(/^(19|20)\d{2}$/.test(hv)) yearLabels.push(hv);
+              else break;
+            }
+            break;
+          }
+        }
+        if(maxCols>=4){
+          for(let col=1;col<Math.min(maxCols,12);col++){
+            const yr={label:yearLabels[col-1]||String(anioBase-(col-1)),b:{},p:{}};
+            const yrTotals={};
+            const bSignSafe=['retainedEarnings','otherEq'];
+            const pSignSafe=['fxGain','otherNonOp','netIncome'];
+            let bLast=null,bLastV=null,pLast=null,pLastV=null;
+            let bInCF=false;
+            balData.forEach(row=>{
+              const lbl=String(row[0]||'').trim(); if(!lbl) return;
+              const tn2=lbl.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+              if(/flujo\s+de\s+efectivo|cash\s+flow|estado\s+de\s+flujo/.test(tn2)) bInCF=true;
+              const tid=matchField(lbl,TMAP);
+              const v=parseVal(row[col]);
+              if(tid) yrTotals[tid]=v;
+              if(bInCF) return;
+              const field=matchField(lbl,BMAP);
+              if(!field) return;
+              const sv=bSignSafe.includes(field)?v:Math.abs(v);
+              if(yr.b[field]!==undefined && field===bLast && sv===bLastV) return;
+              yr.b[field]=(yr.b[field]||0)+sv;
+              bLast=field; bLastV=sv;
+            });
+            let pInCF=false;
+            pygData.forEach(row=>{
+              const lbl=String(row[0]||'').trim(); if(!lbl) return;
+              const tn2=lbl.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+              if(/flujo\s+de\s+efectivo|cash\s+flow|estado\s+de\s+flujo/.test(tn2)) pInCF=true;
+              const tid=matchField(lbl,TMAP);
+              const v=parseVal(row[col]);
+              if(tid) yrTotals[tid]=v;
+              if(pInCF) return;
+              const field=matchField(lbl,PMAP);
+              if(!field) return;
+              const sv=pSignSafe.includes(field)?v:Math.abs(v);
+              if(yr.p[field]!==undefined && field===pLast && sv===pLastV) return;
+              const noAccumP=['otherRevenue','netIncome','otherNonOp'];
+              if(yr.p[field]!==undefined && noAccumP.includes(field)) return;
+              yr.p[field]=(yr.p[field]||0)+sv;
+              pLast=field; pLastV=sv;
+            });
+            // Balance subtotal fallbacks
+            if(yrTotals.totalCA && !yr.b.cash && !yr.b.receivables && !yr.b.inventory) yr.b.otherCA=yrTotals.totalCA;
+            if(yrTotals.totalNCA && !yr.b.ppe && !yr.b.intangibles) yr.b.otherNCA=yrTotals.totalNCA;
+            if(yrTotals.totalCL && !yr.b.shortDebt && !yr.b.payables) yr.b.otherCL=yrTotals.totalCL;
+            if(yrTotals.totalNCL && !yr.b.longDebt) yr.b.otherNCL=yrTotals.totalNCL;
+            if(yrTotals.totalEq && !yr.b.capitalStock && !yr.b.retainedEarnings) yr.b.retainedEarnings=yrTotals.totalEq;
+            // P&G subtotal fallbacks
+            if(yrTotals.totalRevenue && !yr.p.revenue) yr.p.revenue=yrTotals.totalRevenue;
+            if(yrTotals.grossProfit && yr.p.revenue && !yr.p.cogs) yr.p.cogs=yr.p.revenue-yrTotals.grossProfit;
+            if(yrTotals.ebit && !yr.p.selling && !yr.p.admin){
+              const gp=yrTotals.grossProfit||(yr.p.revenue||0)-(yr.p.cogs||0);
+              yr.p.admin=Math.abs(gp-yrTotals.ebit);
+            }
+            if(yrTotals.ebt && !yr.p.interestExp){
+              const ebitV=yrTotals.ebit||0;
+              const diff=ebitV-yrTotals.ebt;
+              if(diff>0) yr.p.interestExp=diff;
+            }
+            // calc totals for this year
+            const bFull=Object.assign({cash:0,investments:0,receivables:0,allowance:0,inventory:0,prepaid:0,otherCA:0,ppe:0,accDepr:0,intangibles:0,goodwill:0,ltInvestments:0,otherNCA:0,shortDebt:0,payables:0,taxPayable:0,laborPayable:0,deferredRevCP:0,otherCL:0,longDebt:0,deferredTax:0,pensionLiab:0,otherNCL:0,capitalStock:0,premium:0,reserves:0,retainedEarnings:0,otherEq:0},yr.b);
+            bFull.totalCA=bFull.cash+bFull.investments+bFull.receivables-bFull.allowance+bFull.inventory+bFull.prepaid+bFull.otherCA;
+            bFull.totalNCA=bFull.ppe-bFull.accDepr+bFull.intangibles+bFull.goodwill+bFull.ltInvestments+bFull.otherNCA;
+            bFull.totalA=bFull.totalCA+bFull.totalNCA;
+            bFull.totalCL=bFull.shortDebt+bFull.payables+bFull.taxPayable+bFull.laborPayable+bFull.deferredRevCP+bFull.otherCL;
+            bFull.totalNCL=bFull.longDebt+bFull.deferredTax+bFull.pensionLiab+bFull.otherNCL;
+            bFull.totalL=bFull.totalCL+bFull.totalNCL;
+            bFull.totalEq=bFull.capitalStock+bFull.premium+bFull.reserves+bFull.retainedEarnings+bFull.otherEq;
+            yr.b=bFull;
+            const pFull=Object.assign({revenue:0,otherRevenue:0,cogs:0,selling:0,admin:0,depreciation:0,provision:0,interestExp:0,interestInc:0,fxGain:0,otherNonOp:0,taxes:0,dividends:0},yr.p);
+            pFull.totalRevenue=pFull.revenue+pFull.otherRevenue;
+            pFull.grossProfit=pFull.totalRevenue-pFull.cogs;
+            pFull.totalOpEx=pFull.selling+pFull.admin+pFull.depreciation+pFull.provision;
+            pFull.ebit=pFull.grossProfit-pFull.totalOpEx;
+            pFull.ebitda=pFull.ebit+pFull.depreciation+pFull.provision;
+            pFull.ebt=pFull.ebit-pFull.interestExp+pFull.interestInc+pFull.fxGain+pFull.otherNonOp;
+            pFull.netIncome=pFull.ebt-pFull.taxes;
+            yr.p=pFull;
+            if(yr.p.totalRevenue>0||yr.b.totalA>0) S.years.push(yr);
+          }
+          if(S.years.length>1) msgs.push(`Tendencia: ${S.years.length} años detectados`);
+          if(yearLabels.length>0){
+            document.getElementById('f-anio').value=yearLabels[0];
+          }
+        }
+      }
+      document.getElementById('fileStatus').innerHTML=`✅ <strong>${file.name}</strong> — ${msgs.join(' · ')}. Analizando...`;
+      setTimeout(()=>{runAnalysis();document.getElementById('fileStatus').innerHTML=`✅ <strong>${file.name}</strong> — ${msgs.join(' · ')}. Análisis completo.`;},150);
+    }catch(err){
+      document.getElementById('fileStatus').innerHTML=`❌ Error: ${err.message}`;
+      console.error(err);
+    }
+  };
+  reader.readAsBinaryString(file);
+}
+</script>
+<script>
+// ===================== BENCHMARKS (expanded) =====================
+const BM={
+  manufactura:{currentRatio:[1.5,2.5],quickRatio:[1.0,1.5],cashRatio:[0.1,0.3],grossMargin:[.25,.42],ebitMargin:[.08,.15],ebitdaMargin:[.12,.20],netMargin:[.04,.10],debtEquity:[0.8,1.5],icr:[3,6],netDebtEbitda:[1,3.5],debtAssets:[0.35,0.60],dso:[30,60],dpo:[30,60],dio:[30,90],ccc:[15,60],rotAct:[0.8,1.5],rotInv:[4,8],roe:[.12,.22],roa:[.05,.12],roic:[.08,.15]},
+  comercio:{currentRatio:[1.2,2.0],quickRatio:[0.5,1.0],cashRatio:[0.05,0.2],grossMargin:[.15,.30],ebitMargin:[.04,.10],ebitdaMargin:[.06,.13],netMargin:[.02,.06],debtEquity:[1.0,2.0],icr:[2.5,5],netDebtEbitda:[1.5,4],debtAssets:[0.4,0.65],dso:[15,45],dpo:[30,60],dio:[20,60],ccc:[-10,40],rotAct:[1.5,3.0],rotInv:[6,12],roe:[.15,.28],roa:[.06,.14],roic:[.10,.18]},
+  servicios:{currentRatio:[1.3,2.2],quickRatio:[1.0,1.8],cashRatio:[0.2,0.5],grossMargin:[.40,.70],ebitMargin:[.10,.22],ebitdaMargin:[.14,.26],netMargin:[.06,.16],debtEquity:[0.5,1.2],icr:[4,9],netDebtEbitda:[0.5,2.5],debtAssets:[0.25,0.50],dso:[20,45],dpo:[15,40],dio:[0,15],ccc:[10,45],rotAct:[1.0,2.5],rotInv:[5,30],roe:[.15,.30],roa:[.08,.18],roic:[.12,.22]},
+  salud:{currentRatio:[1.5,2.5],quickRatio:[1.2,2.0],cashRatio:[0.15,0.4],grossMargin:[.35,.55],ebitMargin:[.08,.18],ebitdaMargin:[.12,.22],netMargin:[.05,.13],debtEquity:[0.6,1.3],icr:[3,7],netDebtEbitda:[1,3],debtAssets:[0.3,0.55],dso:[45,90],dpo:[30,60],dio:[10,30],ccc:[20,70],rotAct:[0.8,1.5],rotInv:[12,24],roe:[.12,.22],roa:[.05,.12],roic:[.08,.15]},
+  construccion:{currentRatio:[1.3,2.0],quickRatio:[0.8,1.4],cashRatio:[0.05,0.2],grossMargin:[.15,.30],ebitMargin:[.05,.12],ebitdaMargin:[.08,.16],netMargin:[.03,.08],debtEquity:[1.0,2.5],icr:[2,4.5],netDebtEbitda:[2,4.5],debtAssets:[0.4,0.70],dso:[30,90],dpo:[30,90],dio:[30,120],ccc:[0,90],rotAct:[0.5,1.2],rotInv:[3,6],roe:[.10,.20],roa:[.04,.10],roic:[.06,.13]},
+  alimentos:{currentRatio:[1.2,2.0],quickRatio:[0.8,1.3],cashRatio:[0.05,0.2],grossMargin:[.20,.40],ebitMargin:[.06,.14],ebitdaMargin:[.09,.18],netMargin:[.03,.08],debtEquity:[0.8,1.8],icr:[2.5,5],netDebtEbitda:[1.5,3.5],debtAssets:[0.35,0.60],dso:[15,45],dpo:[20,50],dio:[15,45],ccc:[10,50],rotAct:[1.2,2.5],rotInv:[8,16],roe:[.12,.22],roa:[.05,.12],roic:[.08,.14]},
+  tecnologia:{currentRatio:[1.8,3.5],quickRatio:[1.5,3.0],cashRatio:[0.5,1.5],grossMargin:[.55,.80],ebitMargin:[.12,.28],ebitdaMargin:[.15,.32],netMargin:[.08,.22],debtEquity:[0.2,0.8],icr:[6,15],netDebtEbitda:[0,2],debtAssets:[0.15,0.40],dso:[30,60],dpo:[15,45],dio:[0,10],ccc:[20,60],rotAct:[0.8,1.8],rotInv:[8,40],roe:[.15,.35],roa:[.08,.20],roic:[.12,.25]},
+  otro:{currentRatio:[1.2,2.2],quickRatio:[0.8,1.5],cashRatio:[0.1,0.3],grossMargin:[.20,.45],ebitMargin:[.06,.15],ebitdaMargin:[.10,.20],netMargin:[.03,.10],debtEquity:[0.8,1.8],icr:[3,6],netDebtEbitda:[1.5,3.5],debtAssets:[0.35,0.60],dso:[30,60],dpo:[30,60],dio:[20,60],ccc:[10,60],rotAct:[0.8,2.0],rotInv:[4,8],roe:[.12,.22],roa:[.05,.12],roic:[.08,.15]},
+};
+const G=(s,m)=>BM[s]?.[m]||BM.otro[m];
+
+function sem(val,bench,hi=true){
+  if(!bench||isNaN(val)||!isFinite(val)) return 'warn';
+  const[lo,h]=bench;
+  if(hi) return val>=h?'ok':val>=lo?'warn':'danger';
+  return val<=lo?'ok':val<=h?'warn':'danger';
+}
+const DOT={ok:'🟢',warn:'🟡',danger:'🔴'};
+
+// ===================== FULL ANALYSIS ENGINE =====================
+function runAnalysis(){
+  S.b=readT(BAL,'bal','c'); S.bp=readT(BAL,'bal','p');
+  S.p=readT(PYG,'pyg','c'); S.pp=readT(PYG,'pyg','p');
+  const b=S.b,bp=S.bp,p=S.p,pp=S.pp;
+  const sec=document.getElementById('f-sector').value;
+  const taxR=(parseFloat(document.getElementById('f-tax').value)||35)/100;
+  const emp=parseInt(document.getElementById('f-emp').value)||0;
+
+  // ---- RATIOS CURRENT ----
+  const r={};
+  // Liquidity
+  r.currentRatio=b.totalCL>0?b.totalCA/b.totalCL:NaN;
+  r.quickRatio=b.totalCL>0?(b.cash+b.investments+b.receivables-b.allowance)/b.totalCL:NaN;
+  r.cashRatio=b.totalCL>0?b.cash/b.totalCL:NaN;
+  r.workingCapital=b.totalCA-b.totalCL;
+  r.wcTurnover=p.totalRevenue>0?p.totalRevenue/Math.abs(r.workingCapital):NaN;
+  r.netReceivables=b.receivables-b.allowance;
+  // Profitability
+  r.grossMargin=p.totalRevenue>0?p.grossProfit/p.totalRevenue:NaN;
+  r.ebitMargin=p.totalRevenue>0?p.ebit/p.totalRevenue:NaN;
+  r.ebitdaMargin=p.totalRevenue>0?p.ebitda/p.totalRevenue:NaN;
+  r.netMargin=p.totalRevenue>0?p.netIncome/p.totalRevenue:NaN;
+  r.taxEffRate=p.ebt>0?p.taxes/p.ebt:NaN;
+  r.revenueGrowth=pp.totalRevenue>0?(p.totalRevenue-pp.totalRevenue)/pp.totalRevenue:NaN;
+  r.ebitdaGrowth=pp.ebitda>0?(p.ebitda-pp.ebitda)/pp.ebitda:NaN;
+  r.netIncomeGrowth=pp.netIncome!==0&&pp.netIncome!==undefined?(p.netIncome-pp.netIncome)/Math.abs(pp.netIncome):NaN;
+  // Operating leverage
+  r.contribMargin=p.totalRevenue>0?(p.grossProfit-p.selling)/p.totalRevenue:NaN;
+  r.breakEvenRev=r.contribMargin>0?(p.admin+p.depreciation)/r.contribMargin:NaN;
+  r.opLeverage=r.ebitMargin>0?r.grossMargin/r.ebitMargin:NaN;
+  // Per-employee
+  r.revenuePerEmp=emp>0?p.totalRevenue/emp:NaN;
+  r.ebitdaPerEmp=emp>0?p.ebitda/emp:NaN;
+  // Leverage
+  r.totalDebt=b.shortDebt+b.longDebt;
+  r.netDebt=r.totalDebt-b.cash-b.investments;
+  r.debtEquity=b.totalEq>0?b.totalL/b.totalEq:NaN;
+  r.icr=p.interestExp>0?p.ebit/p.interestExp:(p.ebit>0?999:NaN);
+  r.netDebtEbitda=p.ebitda>0?r.netDebt/p.ebitda:NaN;
+  r.debtAssets=b.totalA>0?b.totalL/b.totalA:NaN;
+  r.debtEbitda=p.ebitda>0?r.totalDebt/p.ebitda:NaN;
+  r.dscr=(p.interestExp+b.shortDebt)>0?p.ebitda/(p.interestExp+b.shortDebt):NaN; // Debt service coverage
+  // Efficiency
+  r.dso=p.totalRevenue>0?(b.receivables/p.totalRevenue)*365:NaN;
+  r.dio=p.cogs>0?(b.inventory/p.cogs)*365:NaN;
+  r.dpo=p.cogs>0?(b.payables/p.cogs)*365:NaN;
+  r.ccc=safe(r.dso)+safe(r.dio)-safe(r.dpo);
+  r.rotAct=b.totalA>0?p.totalRevenue/b.totalA:NaN;
+  r.rotInv=b.inventory>0?p.cogs/b.inventory:NaN;
+  r.rotEq=b.totalEq>0?p.totalRevenue/b.totalEq:NaN;
+  r.capexRev=p.totalRevenue>0&&bp.ppe>0?Math.abs(b.ppe-bp.ppe+p.depreciation)/p.totalRevenue:NaN;
+  // Returns
+  r.roe=b.totalEq>0?p.netIncome/b.totalEq:NaN;
+  r.roa=b.totalA>0?p.netIncome/b.totalA:NaN;
+  r.roic=(b.totalEq+r.totalDebt)>0?p.ebit*(1-taxR)/(b.totalEq+r.totalDebt):NaN;
+  r.roce=b.totalA-b.totalCL>0?p.ebit/(b.totalA-b.totalCL):NaN; // Return on capital employed
+  // DuPont 3-factor
+  r.dp_margin=r.netMargin;
+  r.dp_turnover=r.rotAct;
+  r.dp_leverage=b.totalEq>0?b.totalA/b.totalEq:NaN;
+  r.dp_roe=safe(r.dp_margin)*safe(r.dp_turnover)*safe(r.dp_leverage);
+  // DuPont 5-factor (extended)
+  r.dp_taxBurden=p.ebt!==0?p.netIncome/p.ebt:NaN;
+  r.dp_intBurden=p.ebit!==0?p.ebt/p.ebit:NaN;
+  r.dp_roe5=safe(r.dp_taxBurden)*safe(r.dp_intBurden)*safe(r.ebitMargin)*safe(r.rotAct)*safe(r.dp_leverage);
+
+  // ---- ALTMAN Z-SCORE (public co model) ----
+  // Z = 1.2*X1 + 1.4*X2 + 3.3*X3 + 0.6*X4 + 1.0*X5
+  const x1=b.totalA>0?(b.totalCA-b.totalCL)/b.totalA:0;
+  const x2=b.totalA>0?b.retainedEarnings/b.totalA:0;
+  const x3=b.totalA>0?p.ebit/b.totalA:0;
+  const x4=b.totalL>0?(b.totalEq*1.0)/b.totalL:0; // book value equity / total liabilities
+  const x5=b.totalA>0?p.totalRevenue/b.totalA:0;
+  r.altmanZ=1.2*x1+1.4*x2+3.3*x3+0.6*x4+1.0*x5;
+  // Altman Z' (private co)
+  r.altmanZprime=0.717*x1+0.847*x2+3.107*x3+0.420*x4+0.998*x5;
+  r.x1=x1;r.x2=x2;r.x3=x3;r.x4=x4;r.x5=x5;
+
+  // ---- BEAVER FAILURE PROBABILITY ----
+  // Simplified: uses cash flow / total debt, net income / total assets, total debt / total assets
+  r.beaverCFO_Debt=r.totalDebt>0?0:NaN; // will fill after CF calc
+  r.beaverNI_Assets=b.totalA>0?p.netIncome/b.totalA:NaN;
+  r.beaverDebt_Assets=r.debtAssets;
+
+  // ---- PRIOR YEAR RATIOS ----
+  const rp={};
+  rp.currentRatio=bp.totalCL>0?bp.totalCA/bp.totalCL:NaN;
+  rp.quickRatio=bp.totalCL>0?(bp.cash+bp.investments+bp.receivables-bp.allowance)/bp.totalCL:NaN;
+  rp.cashRatio=bp.totalCL>0?bp.cash/bp.totalCL:NaN;
+  rp.workingCapital=bp.totalCA-bp.totalCL;
+  rp.wcTurnover=pp.totalRevenue>0?pp.totalRevenue/Math.abs(rp.workingCapital):NaN;
+  rp.grossMargin=pp.totalRevenue>0?pp.grossProfit/pp.totalRevenue:NaN;
+  rp.ebitMargin=pp.totalRevenue>0?pp.ebit/pp.totalRevenue:NaN;
+  rp.ebitdaMargin=pp.totalRevenue>0?pp.ebitda/pp.totalRevenue:NaN;
+  rp.netMargin=pp.totalRevenue>0?pp.netIncome/pp.totalRevenue:NaN;
+  rp.roe=bp.totalEq>0?pp.netIncome/bp.totalEq:NaN;
+  rp.roa=bp.totalA>0?pp.netIncome/bp.totalA:NaN;
+  rp.roic=(bp.totalEq+bp.shortDebt+bp.longDebt)>0?pp.ebit*(1-taxR)/(bp.totalEq+bp.shortDebt+bp.longDebt):NaN;
+  rp.roce=(bp.totalA-bp.totalCL)>0?pp.ebit/(bp.totalA-bp.totalCL):NaN;
+  rp.taxEffRate=pp.ebt>0?pp.taxes/pp.ebt:NaN;
+  rp.debtEquity=bp.totalEq>0?bp.totalL/bp.totalEq:NaN;
+  rp.debtAssets=bp.totalA>0?bp.totalL/bp.totalA:NaN;
+  rp.totalDebt=bp.shortDebt+bp.longDebt;
+  rp.netDebt=rp.totalDebt-bp.cash-bp.investments;
+  rp.debtEbitda=pp.ebitda>0?rp.totalDebt/pp.ebitda:NaN;
+  rp.netDebtEbitda=pp.ebitda>0?rp.netDebt/pp.ebitda:NaN;
+  rp.icr=pp.interestExp>0?pp.ebit/pp.interestExp:(pp.ebit>0?999:NaN);
+  rp.dscr=pp.interestExp>0?(pp.ebit+pp.depreciation)/(pp.interestExp+rp.totalDebt*0.1):NaN;
+  rp.rotAct=bp.totalA>0?pp.totalRevenue/bp.totalA:NaN;
+  rp.rotInv=bp.inventory>0?pp.cogs/bp.inventory:NaN;
+  rp.rotEq=bp.totalEq>0?pp.totalRevenue/bp.totalEq:NaN;
+  rp.dso=pp.totalRevenue>0?(bp.receivables/pp.totalRevenue)*365:NaN;
+  rp.dio=pp.cogs>0?(bp.inventory/pp.cogs)*365:NaN;
+  rp.dpo=pp.cogs>0?(bp.payables/pp.cogs)*365:NaN;
+  rp.ccc=safe(rp.dso)+safe(rp.dio)-safe(rp.dpo);
+  rp.contribMargin=pp.totalRevenue>0?(pp.grossProfit-pp.selling)/pp.totalRevenue:NaN;
+  rp.opLeverage=rp.ebitMargin>0?rp.grossMargin/rp.ebitMargin:NaN;
+
+  // ---- CASH FLOW (indirect) ----
+  const cf={};
+  cf.netIncome=p.netIncome;
+  cf.addbacks=p.depreciation+p.provision;
+  cf.deltaRec=bp.receivables-b.receivables;
+  cf.deltaInv=bp.inventory-b.inventory;
+  cf.deltaPay=b.payables-bp.payables;
+  cf.deltaOtherWC=(bp.prepaid-b.prepaid)+(bp.otherCA-b.otherCA)+(b.laborPayable-bp.laborPayable)+(b.otherCL-bp.otherCL)+(b.taxPayable-bp.taxPayable);
+  cf.cfo=cf.netIncome+cf.addbacks+cf.deltaRec+cf.deltaInv+cf.deltaPay+cf.deltaOtherWC;
+  // CFI
+  cf.capex=-(b.ppe-bp.ppe+p.depreciation);
+  cf.deltaIntangibles=-(b.intangibles-bp.intangibles);
+  cf.deltaLTInv=-(b.ltInvestments-bp.ltInvestments);
+  cf.deltaGoodwill=-(b.goodwill-bp.goodwill);
+  cf.deltaOtherNCA=-(b.otherNCA-bp.otherNCA);
+  cf.cfi=cf.capex+cf.deltaIntangibles+cf.deltaLTInv+cf.deltaGoodwill+cf.deltaOtherNCA;
+  // CFF
+  cf.deltaShortDebt=b.shortDebt-bp.shortDebt;
+  cf.deltaLongDebt=b.longDebt-bp.longDebt;
+  cf.deltaCapital=(b.capitalStock+b.premium)-(bp.capitalStock+bp.premium);
+  cf.dividendsPaid=-p.dividends;
+  cf.cff=cf.deltaShortDebt+cf.deltaLongDebt+cf.deltaCapital+cf.dividendsPaid;
+  cf.netChange=cf.cfo+cf.cfi+cf.cff;
+  cf.freeCashFlow=cf.cfo+cf.capex;
+  cf.capexAbs=Math.abs(cf.capex);
+  cf.capexRev=p.totalRevenue>0?cf.capexAbs/p.totalRevenue:NaN;
+  cf.fcoCovDebt=r.totalDebt>0?cf.cfo/r.totalDebt:NaN;
+  cf.cfoMargin=p.totalRevenue>0?cf.cfo/p.totalRevenue:NaN;
+  cf.fcfMargin=p.totalRevenue>0?cf.freeCashFlow/p.totalRevenue:NaN;
+  cf.cfConversion=p.ebitda>0?cf.cfo/p.ebitda:NaN; // Quality of earnings
+  cf.paybackDebt=r.totalDebt>0&&cf.freeCashFlow>0?r.totalDebt/cf.freeCashFlow:NaN;
+  // Beaver uses CFO
+  r.beaverCFO_Debt=r.totalDebt>0?cf.cfo/r.totalDebt:NaN;
+  S.r=r; S.rp=rp; S.cf=cf;
+
+  // ---- MULTI-YEAR CASH FLOWS ----
+  S.yearCFs=[];
+  if(S.years&&S.years.length>=2){
+    for(let i=0;i<S.years.length-1;i++){
+      const yc=S.years[i], yp=S.years[i+1];
+      const c={label:yc.label};
+      c.netIncome=yc.p.netIncome;
+      c.addbacks=yc.p.depreciation+yc.p.provision;
+      c.deltaRec=yp.b.receivables-yc.b.receivables;
+      c.deltaInv=yp.b.inventory-yc.b.inventory;
+      c.deltaPay=yc.b.payables-yp.b.payables;
+      c.deltaOtherWC=(yp.b.prepaid-yc.b.prepaid)+(yp.b.otherCA-yc.b.otherCA)+(yc.b.laborPayable-yp.b.laborPayable)+(yc.b.otherCL-yp.b.otherCL)+(yc.b.taxPayable-yp.b.taxPayable);
+      c.cfo=c.netIncome+c.addbacks+c.deltaRec+c.deltaInv+c.deltaPay+c.deltaOtherWC;
+      c.capex=-(yc.b.ppe-yp.b.ppe+yc.p.depreciation);
+      c.deltaIntangibles=-(yc.b.intangibles-yp.b.intangibles);
+      c.deltaLTInv=-(yc.b.ltInvestments-yp.b.ltInvestments);
+      c.cfi=c.capex+c.deltaIntangibles+c.deltaLTInv;
+      c.deltaShortDebt=yc.b.shortDebt-yp.b.shortDebt;
+      c.deltaLongDebt=yc.b.longDebt-yp.b.longDebt;
+      c.deltaCapital=(yc.b.capitalStock+yc.b.premium)-(yp.b.capitalStock+yp.b.premium);
+      c.dividendsPaid=-yc.p.dividends;
+      c.cff=c.deltaShortDebt+c.deltaLongDebt+c.deltaCapital+c.dividendsPaid;
+      c.netChange=c.cfo+c.cfi+c.cff;
+      c.freeCashFlow=c.cfo+c.capex;
+      c.cfoMargin=yc.p.totalRevenue>0?c.cfo/yc.p.totalRevenue:NaN;
+      c.fcfMargin=yc.p.totalRevenue>0?c.freeCashFlow/yc.p.totalRevenue:NaN;
+      S.yearCFs.push(c);
+    }
+  }
+
+  // ---- SCORE (weighted) ----
+  function addPts(val,bench,hiB,w){
+    const s=sem(val,bench,hiB);
+    if(s==='ok') return w*2;
+    if(s==='warn') return w;
+    return 0;
+  }
+  let pts=0,maxPts=0;
+  const ws=[
+    [r.currentRatio,G(sec,'currentRatio'),true,3],
+    [r.quickRatio,G(sec,'quickRatio'),true,2],
+    [r.grossMargin,G(sec,'grossMargin'),true,3],
+    [r.ebitMargin,G(sec,'ebitMargin'),true,3],
+    [r.netMargin,G(sec,'netMargin'),true,2],
+    [r.debtEquity,G(sec,'debtEquity'),false,3],
+    [r.icr<900?r.icr:NaN,G(sec,'icr'),true,4],
+    [r.netDebtEbitda,G(sec,'netDebtEbitda'),false,3],
+    [r.dso,G(sec,'dso'),false,2],
+    [r.ccc,[r.ccc<60?-999:0,60],false,2],
+    [r.roe,G(sec,'roe'),true,2],
+    [r.roa,G(sec,'roa'),true,2],
+    [cf.freeCashFlow,[0,p.totalRevenue*.03],true,4],
+    [cf.cfConversion,[0.6,1.0],true,2],
+    [r.dscr,[1.25,1.5],true,3],
+  ];
+  ws.forEach(([v,b2,h,w])=>{maxPts+=w*2;pts+=addPts(v,b2,h,w);});
+  S.score=maxPts>0?Math.round((pts/maxPts)*100):0;
+
+  // ---- FINDINGS ----
+  S.findings=[];
+  function add(sev,title,desc,rec,impact=''){S.findings.push({sev,title,desc,rec,impact});}
+
+  // Liquidity
+  if(safe(r.currentRatio)<1.0) add('critical','Insolvencia Técnica de Corto Plazo',`Razón corriente ${fmtX(r.currentRatio)} — pasivos corrientes superan activos corrientes por ${fmt(b.totalCL-b.totalCA)}. Riesgo inmediato de incumplimiento de obligaciones.`,'Renegociar deuda CP a LP urgente. Línea de crédito contingente. Acelerar cobro de cartera. Revisar política de inventarios.','Extremo');
+  else if(safe(r.currentRatio)<G(sec,'currentRatio')[0]) add('warning','Liquidez por Debajo del Benchmark',`Razón corriente ${fmtX(r.currentRatio)} vs benchmark ${fmtX(G(sec,'currentRatio')[0])}. Margen de maniobra estrecho.`,'Optimizar capital de trabajo. Reducir inventario excesivo. Gestionar plazos de cobro.','Alto');
+
+  if(safe(r.quickRatio)<0.5) add('critical','Liquidez Inmediata Crítica',`Quick ratio ${fmtX(r.quickRatio)} indica que sin inventario la empresa no puede cubrir pasivos corrientes. Dependencia excesiva de inventarios para liquidez.`,'Diversificar fuentes de liquidez. Establecer línea de crédito revolving. Revisar nivel óptimo de inventario.','Alto');
+
+  // Coverage
+  if(isFinite(r.icr)&&r.icr<1.5) add('critical','Cobertura de Intereses Crítica',`ICR ${fmtX(r.icr,1)} — EBIT apenas cubre intereses. Cualquier caída en ingresos genera impago de deuda financiera.`,'Refinanciar deuda a menor tasa o mayor plazo. Generar caja operacional urgente. Evaluar desinversión de activos no estratégicos.','Extremo');
+  else if(isFinite(r.icr)&&r.icr<G(sec,'icr')[0]) add('warning','Cobertura de Intereses Insuficiente',`ICR ${fmtX(r.icr,1)} por debajo del mínimo sectorial ${fmtX(G(sec,'icr')[0])}. Margen de seguridad financiero limitado.`,'Reducir carga de intereses. Evaluar conversión de deuda variable a fija. Incrementar EBITDA.','Medio');
+
+  // Profitability
+  if(isFinite(r.ebitMargin)&&r.ebitMargin<0) add('critical','Operación con Pérdida Operacional',`Margen EBIT ${fmtP(r.ebitMargin)} — la empresa destruye valor en su actividad principal. EBIT negativo de ${fmt(p.ebit)}.`,'Análisis urgente de rentabilidad por línea. Eliminar productos/servicios con margen negativo. Revisar estructura de precios y costos fijos.','Extremo');
+  else if(isFinite(r.ebitMargin)&&r.ebitMargin<G(sec,'ebitMargin')[0]) add('warning','Margen Operacional Debajo del Benchmark',`EBIT ${fmtP(r.ebitMargin)} vs benchmark ${fmtP(G(sec,'ebitMargin')[0])}. Brecha de ${fmtP(G(sec,'ebitMargin')[0]-r.ebitMargin)}.`,'Revisar estructura de costos. Evaluar eficiencia operacional. Analizar palanca operativa.','Medio');
+
+  if(isFinite(r.grossMargin)&&r.grossMargin<G(sec,'grossMargin')[0]) add('warning','Margen Bruto Insuficiente',`Margen bruto ${fmtP(r.grossMargin)} vs benchmark ${fmtP(G(sec,'grossMargin')[0])}. Posible presión en precios o costos de insumos elevados.`,'Negociar mejores condiciones con proveedores. Revisar política de precios. Analizar mix de productos por rentabilidad.','Medio');
+
+  // Leverage
+  if(isFinite(r.netDebtEbitda)&&r.netDebtEbitda>5) add('critical','Sobreendeudamiento Severo',`Deuda Neta/EBITDA ${fmtX(r.netDebtEbitda,1)} supera nivel crítico de 5x. Restricción de acceso a crédito. Riesgo de reestructuración.`,'Plan urgente de desapalancamiento. FCL 100% a amortización. Evaluar aporte de capital. No tomar nueva deuda.','Extremo');
+  else if(isFinite(r.netDebtEbitda)&&r.netDebtEbitda>3.5) add('warning','Endeudamiento Elevado',`Deuda Neta/EBITDA ${fmtX(r.netDebtEbitda,1)} por encima del rango saludable (máx 3.5x). Sensibilidad alta a aumento de tasas.`,'Priorizar reducción de deuda con FCL. Evaluar cronograma de amortización.','Medio');
+
+  if(isFinite(r.dscr)&&r.dscr<1.0) add('critical','DSCR por Debajo de 1.0x',`Servicio de la deuda ${fmtX(r.dscr,2)} — la generación de caja no alcanza para cubrir el servicio de deuda actual. Incumplimiento probable.`,'Refinanciar deuda CP. Incrementar EBITDA. Reducir capex no estratégico. Posible venta de activos.','Extremo');
+  else if(isFinite(r.dscr)&&r.dscr<1.25) add('warning','Cobertura Servicio Deuda Ajustada',`DSCR ${fmtX(r.dscr,2)} por debajo del mínimo recomendado (1.25x). Sin buffer ante shocks.`,'Aumentar margen de seguridad. Revisar perfil de vencimientos.','Alto');
+
+  // Cash flow
+  if(cf.freeCashFlow<0&&bp.totalA>0) add('warning','Flujo de Caja Libre Negativo',`FCL ${fmt(cf.freeCashFlow)} — empresa consume más caja de la que genera operativamente post-inversión. Dependiente de financiación externa.`,'Reducir CAPEX no prioritario. Mejorar gestión de capital de trabajo. Incrementar márgenes.','Medio');
+
+  if(isFinite(cf.cfConversion)&&cf.cfConversion<0.6) add('warning','Calidad de Utilidades Baja',`Conversión FCO/EBITDA de ${fmtP(cf.cfConversion)} indica que las utilidades contables no se convierten eficientemente en caja. Posible acumulación de cartera o inventario.`,'Revisar política de cobros. Analizar cuentas de difícil recaudo. Validar provisiones de inventario.','Medio');
+
+  // Working capital efficiency
+  if(isFinite(r.ccc)&&r.ccc>90) add('warning','Ciclo de Caja Prolongado',`CCC de ${fmtD(r.ccc)} indica recursos atrapados en capital de trabajo. Impacto estimado en caja: ${fmt(p.totalRevenue*(r.ccc/365))}.`,'Implementar gestión activa de cobros (factoring, descuento de cartera). Optimizar rotación de inventario. Negociar plazos con proveedores.','Medio');
+
+  if(isFinite(r.dso)&&r.dso>G(sec,'dso')[1]) add('warning','Cartera Vencida Elevada',`DSO ${fmtD(r.dso)} supera el máximo sectorial ${G(sec,'dso')[1]}d. Posible deterioro de calidad crediticia de clientes.`,'Implementar política de crédito estricta. Provisionar cartera de difícil cobro. Evaluar factoring.','Medio');
+
+  // Altman
+  if(isFinite(r.altmanZprime)&&r.altmanZprime<1.23) add('critical','Zona de Distress Financiero (Altman Z)',`Z-Score privado de ${r.altmanZprime.toFixed(2)} — empresa en zona de alto riesgo de insolvencia. Históricamente ~72% de empresas en esta zona quiebran en 2 años.`,'Intervención inmediata de dirección. Restructuración financiera y operativa. Buscar asesoría especializada en restructuración.','Extremo');
+  else if(isFinite(r.altmanZprime)&&r.altmanZprime<2.9) add('warning','Zona Gris de Riesgo (Altman Z)',`Z-Score de ${r.altmanZprime.toFixed(2)} — empresa en zona de incertidumbre. Requiere mejoras en capital de trabajo, rentabilidad y reducción de deuda.`,'Monitorear evolución trimestral. Plan de mejora en los 5 componentes del Z-Score.','Medio');
+
+  // Growth
+  if(isFinite(r.revenueGrowth)&&r.revenueGrowth<0) add('warning','Contracción de Ingresos',`Ingresos decrecieron ${fmtP(Math.abs(r.revenueGrowth))} YoY (${fmt(pp.totalRevenue)} → ${fmt(p.totalRevenue)}). Señal de presión comercial o pérdida de mercado.`,'Analizar causas (precio vs volumen). Revisar estrategia comercial. Identificar clientes perdidos y acciones de retención.','Alto');
+
+  // ROE decomposition signal
+  if(isFinite(r.dp_leverage)&&r.dp_leverage>4&&isFinite(r.roe)) add('warning','ROE Impulsado por Apalancamiento Excesivo',`Multiplicador de equity ${fmtX(r.dp_leverage,1)} — el ROE de ${fmtP(r.roe)} se apoya más en deuda que en eficiencia operacional. Frágil ante incremento de tasas.`,'Reducir palanca financiera. Mejorar márgenes para sostener ROE con menos deuda.','Medio');
+
+  // ---- POSITIVE FINDINGS (fortalezas) ----
+  if(safe(r.currentRatio)>=G(sec,'currentRatio')[0]&&safe(r.currentRatio)<=3.0) add('ok','Liquidez Adecuada',`Razón corriente ${fmtX(r.currentRatio)} dentro del rango saludable (${fmtX(G(sec,'currentRatio')[0])}–${fmtX(G(sec,'currentRatio')[1])}). Capacidad de pago CP respaldada.`,'Mantener niveles actuales. Optimizar excedentes de liquidez hacia inversiones rentables.','–');
+
+  if(isFinite(r.icr)&&r.icr>=G(sec,'icr')[0]) add('ok','Cobertura de Intereses Sólida',`ICR ${fmtX(r.icr,1)} supera el benchmark sectorial (${fmtX(G(sec,'icr')[0])}x). Holgura financiera para servicio de deuda.`,'Evaluar oportunidades de inversión aprovechando la capacidad de endeudamiento sano.','–');
+
+  if(isFinite(r.ebitdaMargin)&&r.ebitdaMargin>=G(sec,'ebitdaMargin')[0]) add('ok','Rentabilidad Operativa Competitiva',`Margen EBITDA ${fmtP(r.ebitdaMargin)} al nivel o superior al benchmark (${fmtP(G(sec,'ebitdaMargin')[0])}). Operación eficiente.`,'Proteger márgenes actuales. Explorar escalamiento sin comprometer eficiencia.','–');
+
+  if(isFinite(r.roe)&&r.roe>=G(sec,'roe')[0]) add('ok','Retorno sobre Patrimonio Favorable',`ROE ${fmtP(r.roe)} cumple o supera expectativa sectorial (${fmtP(G(sec,'roe')[0])}). Creación de valor para accionistas.`,'Evaluar política de reinversión vs distribución de dividendos para maximizar crecimiento.','–');
+
+  if(isFinite(r.netDebtEbitda)&&r.netDebtEbitda<=G(sec,'netDebtEbitda')[1]&&r.netDebtEbitda>=0) add('ok','Endeudamiento Controlado',`Deuda Neta/EBITDA ${fmtX(r.netDebtEbitda,1)} dentro del rango saludable (máx ${fmtX(G(sec,'netDebtEbitda')[1])}x). Estructura financiera equilibrada.`,'Mantener disciplina de deuda. Capacidad disponible para financiar crecimiento estratégico.','–');
+
+  if(isFinite(r.revenueGrowth)&&r.revenueGrowth>0.05) add('ok','Crecimiento Sólido de Ingresos',`Ingresos crecieron ${fmtP(r.revenueGrowth)} YoY (${fmt(pp.totalRevenue)} → ${fmt(p.totalRevenue)}). Dinámica comercial positiva.`,'Analizar fuentes de crecimiento (nuevos clientes vs expansión). Evaluar sostenibilidad del ritmo de crecimiento.','–');
+  else if(isFinite(r.revenueGrowth)&&r.revenueGrowth>=0&&r.revenueGrowth<=0.05) add('ok','Ingresos Estables',`Crecimiento de ingresos de ${fmtP(r.revenueGrowth)} YoY. Estabilidad comercial demostrada.`,'Buscar palancas de crecimiento adicional. Evaluar diversificación de productos/servicios o mercados.','–');
+
+  if(cf.freeCashFlow>0&&bp.totalA>0) add('ok','Generación de Caja Positiva',`Flujo de caja libre de ${fmt(cf.freeCashFlow)} — empresa genera caja post-inversión. Autonomía financiera en crecimiento.`,'Destinar FCL a reducción de deuda, inversión estratégica o distribución de dividendos según prioridades.','–');
+
+  if(isFinite(r.ccc)&&r.ccc<=60&&r.ccc>0) add('ok','Ciclo de Caja Eficiente',`CCC de ${fmtD(r.ccc)} indica gestión eficiente del capital de trabajo. Recursos circulan con rapidez.`,'Mantener disciplina en cobros, pagos e inventarios. Evaluar factoring solo si hay oportunidad de descuento.','–');
+
+  if(isFinite(r.dscr)&&r.dscr>=1.5) add('ok','Servicio de Deuda Holgado',`DSCR de ${fmtX(r.dscr,2)} — generación de caja cubre ampliamente obligaciones financieras. Bajo riesgo de impago.`,'Capacidad para tomar deuda adicional estratégica si el retorno proyectado lo justifica.','–');
+
+  if(isFinite(r.altmanZprime)&&r.altmanZprime>=2.9) add('ok','Zona Segura de Solvencia (Altman Z)',`Z-Score de ${r.altmanZprime.toFixed(2)} — empresa en zona segura (Z > 2.9). Bajo riesgo de insolvencia.`,'Monitorear trimestralmente. Mantener los 5 componentes del score en niveles saludables.','–');
+
+  if(S.findings.length===0) add('ok','Indicadores Financieros Saludables','No se detectaron alertas críticas. La empresa muestra indicadores dentro del rango sectorial en todas las dimensiones analizadas.','Continuar monitoreo trimestral. Establecer metas de mejora gradual. Evaluar oportunidades de crecimiento e inversión.','–');
+  S.findings.sort((a,b)=>({critical:3,warning:2,ok:1})[b.sev]-({critical:3,warning:2,ok:1})[a.sev]);
+
+  S.analyzed=true;
+  renderAll();
+  switchTab('resumen');
+  document.getElementById('btnWord').style.display='flex';
+  document.getElementById('btnPDF').style.display='flex';
+}
+</script>
+<script>
+// ===================== RENDER ENGINE =====================
+let CH={};
+function killChart(id){if(CH[id]){CH[id].destroy();delete CH[id];}}
+
+function renderAll(){renderResumen();renderRatios();renderVarianza();renderFlujo();renderRiesgo();renderBenchmark();renderTendencia();renderHallazgos();}
+
+// ---- TAB SWITCH ----
+document.getElementById('tabBar').addEventListener('click',e=>{
+  const t=e.target.closest('.tab');
+  if(!t) return;
+  switchTab(t.dataset.tab);
+});
+function switchTab(id){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===id));
+  document.querySelectorAll('.sec').forEach(s=>s.classList.toggle('active',s.id==='sec-'+id));
+}
+
+// ---- RESUMEN ----
+function renderResumen(){
+  const r=S.r,cf=S.cf,p=S.p,b=S.b,sec=document.getElementById('f-sector').value;
+  const nom=document.getElementById('f-nombre').value||'Empresa';
+  const anio=document.getElementById('f-anio').value;
+  const mon=document.getElementById('f-moneda').value;
+  const sc=S.score;
+  const scCol=sc>=70?'var(--success)':sc>=50?'var(--warn)':'var(--danger)';
+  const scLbl=sc>=70?'SALUDABLE':sc>=50?'MODERADO':'CRÍTICO';
+  const crit=S.findings.filter(f=>f.sev==='critical').length;
+  const warn=S.findings.filter(f=>f.sev==='warning').length;
+
+  document.getElementById('d-resumen').innerHTML=`
+  <div class="card">
+    <div class="ch">
+      <div class="ci" style="background:#EFF6FF">🏢</div>
+      <div><h2>${nom}</h2><span style="font-size:11px;color:var(--muted)">Diagnóstico Financiero · Periodo ${anio} · ${mon}</span></div>
+      <div style="margin-left:auto;text-align:center;padding:10px 20px;background:${sc>=70?'var(--success-bg)':sc>=50?'var(--warn-bg)':'var(--danger-bg)'};border-radius:var(--rs)">
+        <div class="score-big" style="color:${scCol}">${sc}</div>
+        <div class="score-lbl" style="color:${scCol}">${scLbl}</div>
+        <div style="font-size:10px;color:var(--muted)">Score Financiero / 100</div>
+      </div>
+    </div>
+    <div class="kg">
+      ${kc('Razón Corriente',fmtX(r.currentRatio),sem(r.currentRatio,G(sec,'currentRatio')),`Bench ${G(sec,'currentRatio').join('–')}x`,'')}
+      ${kc('Margen EBITDA',fmtP(r.ebitdaMargin),sem(r.ebitdaMargin,G(sec,'ebitdaMargin')),`Bench ${fmtP(G(sec,'ebitdaMargin')[0])}–${fmtP(G(sec,'ebitdaMargin')[1])}`,'')}
+      ${kc('Margen Neto',fmtP(r.netMargin),sem(r.netMargin,G(sec,'netMargin')),`Bench ${fmtP(G(sec,'netMargin')[0])}–${fmtP(G(sec,'netMargin')[1])}`,'')}
+      ${kc('ICR',isFinite(r.icr)&&r.icr<900?fmtX(r.icr,1):'N/A',isFinite(r.icr)&&r.icr<900?sem(r.icr,G(sec,'icr')):'ok',`Bench >${G(sec,'icr')[0]}x`,'')}
+      ${kc('D.Neta/EBITDA',isFinite(r.netDebtEbitda)?fmtX(r.netDebtEbitda,1):'–',sem(r.netDebtEbitda,G(sec,'netDebtEbitda'),false),`Bench <${G(sec,'netDebtEbitda')[1]}x`,'')}
+      ${kc('DSCR',isFinite(r.dscr)?fmtX(r.dscr,2):'–',sem(r.dscr,[1.25,1.5]),`Mín 1.25x`,'')}
+      ${kc('FCL',fmt(cf.freeCashFlow),cf.freeCashFlow>=0?'ok':'danger','FCO + CAPEX','')}
+      ${kc('Altman Z\'',isFinite(r.altmanZprime)?r.altmanZprime.toFixed(2):'–',r.altmanZprime>2.9?'ok':r.altmanZprime>1.23?'warn':'danger','Z>2.9 seguro','')}
+      ${kc('ROE',fmtP(r.roe),sem(r.roe,G(sec,'roe')),`Bench ${fmtP(G(sec,'roe')[0])}–${fmtP(G(sec,'roe')[1])}`,'')}
+      ${kc('CCC',isFinite(r.ccc)?fmtD(r.ccc,0):'–',sem(r.ccc,[r.ccc<60?-999:0,60],false),'Ciclo caja','')}
+      ${kc('Crec. Ingresos',isFinite(r.revenueGrowth)?fmtP(r.revenueGrowth):'N/A',isFinite(r.revenueGrowth)&&r.revenueGrowth>=0?'ok':'danger','YoY','')}
+      ${kc('Conv. Caja',isFinite(cf.cfConversion)?fmtP(cf.cfConversion):'–',sem(cf.cfConversion,[0.6,0.9]),'FCO/EBITDA','')}
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:4px">
+      <div style="background:var(--danger-bg);border-radius:var(--rs);padding:12px;cursor:pointer" onclick="this.querySelector('.al-list').style.display=this.querySelector('.al-list').style.display==='none'?'block':'none'">
+        <div style="display:flex;align-items:center;gap:8px;justify-content:center">
+          <span style="font-size:26px;font-weight:800;color:var(--danger)">${crit}</span>
+          <div><div style="font-size:11px;color:var(--danger);font-weight:700">Alertas Críticas</div><div style="font-size:10px;color:var(--muted)">clic para ver ▾</div></div>
+        </div>
+        <div class="al-list" style="display:none;margin-top:10px">
+          ${S.findings.filter(f=>f.sev==='critical').map(f=>`<div style="font-size:11px;padding:6px 8px;background:rgba(255,255,255,.6);border-radius:5px;margin-bottom:4px"><strong>${f.title}</strong><br><span style="color:var(--muted)">${f.rec.substring(0,70)}...</span></div>`).join('')}
+        </div>
+      </div>
+      <div style="background:var(--warn-bg);border-radius:var(--rs);padding:12px;cursor:pointer" onclick="this.querySelector('.al-list').style.display=this.querySelector('.al-list').style.display==='none'?'block':'none'">
+        <div style="display:flex;align-items:center;gap:8px;justify-content:center">
+          <span style="font-size:26px;font-weight:800;color:var(--warn)">${warn}</span>
+          <div><div style="font-size:11px;color:var(--warn);font-weight:700">Advertencias</div><div style="font-size:10px;color:var(--muted)">clic para ver ▾</div></div>
+        </div>
+        <div class="al-list" style="display:none;margin-top:10px">
+          ${S.findings.filter(f=>f.sev==='warning').map(f=>`<div style="font-size:11px;padding:6px 8px;background:rgba(255,255,255,.6);border-radius:5px;margin-bottom:4px"><strong>${f.title}</strong><br><span style="color:var(--muted)">${f.rec.substring(0,70)}...</span></div>`).join('')}
+        </div>
+      </div>
+      <div style="background:var(--success-bg);border-radius:var(--rs);padding:12px;cursor:pointer" onclick="this.querySelector('.al-list').style.display=this.querySelector('.al-list').style.display==='none'?'block':'none'">
+        <div style="display:flex;align-items:center;gap:8px;justify-content:center">
+          <span style="font-size:26px;font-weight:800;color:var(--success)">${S.findings.filter(f=>f.sev==='ok').length}</span>
+          <div><div style="font-size:11px;color:var(--success);font-weight:700">Fortalezas</div><div style="font-size:10px;color:var(--muted)">clic para ver ▾</div></div>
+        </div>
+        <div class="al-list" style="display:none;margin-top:10px">
+          ${S.findings.filter(f=>f.sev==='ok').map(f=>`<div style="font-size:11px;padding:6px 8px;background:rgba(255,255,255,.6);border-radius:5px;margin-bottom:4px"><strong>${f.title}</strong><br><span style="color:var(--muted)">${f.rec.substring(0,70)}...</span></div>`).join('')}
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="cg">
+    <div class="cc"><h3>📡 Radar Indicadores vs Benchmark Sectorial</h3><canvas id="radarC" height="260"></canvas></div>
+    <div class="cc"><h3>📊 Márgenes Año Actual vs Año Anterior</h3><canvas id="margenC" height="260"></canvas></div>
+    <div class="cc"><h3>💰 Estructura de Financiamiento</h3><canvas id="estructuraC" height="260"></canvas></div>
+    <div class="cc"><h3>🌊 Componentes Flujo de Caja</h3><canvas id="flujoC" height="260"></canvas></div>
+  </div>`;
+  setTimeout(()=>{drawRadar(sec);drawMargenes();drawEstructura();drawFlujoBar();},50);
+}
+// Indicator tooltips/explanations
+const KPI_HELP={
+  'Razón Corriente':'¿Puede la empresa pagar sus deudas del próximo año? Un valor ≥1.5 significa que tiene suficientes activos líquidos. Si es <1.0, los pasivos superan los activos corrientes — riesgo de insolvencia.',
+  'Margen EBITDA':'Ganancia operativa antes de impuestos, intereses y depreciación. Mide la rentabilidad "limpia" del negocio. Cuanto mayor, más eficiente es la operación.',
+  'Margen Neto':'De cada peso de ingreso, ¿cuánto queda como ganancia neta para los dueños? Incluye todos los costos, impuestos e intereses.',
+  'ICR':'Cobertura de Intereses: cuántas veces el EBIT cubre el gasto financiero. Si es <1.5x la empresa no genera suficiente para pagar intereses — riesgo de default.',
+  'D.Neta/EBITDA':'Años que tardaría la empresa en pagar su deuda neta con el EBITDA actual. >5x es zona crítica. <2x es zona saludable.',
+  'DSCR':'Cobertura del Servicio de Deuda: mide si el flujo de caja cubre capital+intereses del periodo. Bancos exigen mínimo 1.25x. <1.0x significa incumplimiento.',
+  'FCL':'Flujo de Caja Libre: dinero real generado después de cubrir operación e inversiones. Si es negativo, la empresa necesita deuda o aportes para funcionar.',
+  "Altman Z'":'Modelo matemático de Edward Altman para predecir quiebra. Z>2.9 = zona segura. 1.23-2.9 = zona gris. <1.23 = alto riesgo de insolvencia en 24 meses.',
+  'ROE':'Retorno sobre Patrimonio: rentabilidad que obtienen los accionistas por su inversión. Compara con el costo de oportunidad del capital.',
+  'CCC':'Ciclo de Conversión de Caja: días que tarda el dinero en recorrer el ciclo operativo (cobro+inventario-pago proveedores). Menor = más eficiente.',
+  'Crec. Ingresos':'Tasa de crecimiento de ventas frente al año anterior. Crecimiento sostenido >5% anual es señal positiva.',
+  'Conv. Caja':'Convierte cada peso de EBITDA en caja real (FCO/EBITDA). <60% indica que las utilidades no se convierten eficientemente en efectivo — posible problema de cartera o inventario.',
+  'FCO Margin':'Margen de flujo operativo sobre ingresos. Mide la capacidad real de generar caja del negocio principal.',
+  'FCL Margin':'Margen de flujo libre sobre ingresos. Dinero disponible para pagar deuda, distribuir dividendos o invertir.',
+  'Cob. Deuda':'FCO dividido deuda total: capacidad anual de amortización con el flujo operacional. >0.2x es saludable.',
+  'Payback Deuda':'Años para pagar toda la deuda con el FCL actual. <5 años es excelente, >10 años es preocupante.',
+};
+function kc(label,value,status,bench,statusText){
+  const tip=KPI_HELP[label]||'';
+  const tipHtml=tip?`<div class="kc-tip">${tip}</div>`:'';
+  return `<div class="kc ${status}" ${tip?'style="cursor:help"':''} title="${tip.replace(/"/g,"'")}">
+    <div class="kl">${label}${tip?` <span style="font-size:9px;opacity:.6">ⓘ</span>`:''}</div>
+    <div class="kv">${value}</div>
+    <div class="kb">${bench}</div>
+    ${statusText?`<div class="ks">${statusText}</div>`:''}
+    ${tipHtml}
+  </div>`;
+}
+
+function drawRadar(sec){
+  killChart('radarC');
+  const r=S.r,cf=S.cf;
+  // Normalize: 0=far below min, 50=at sector minimum threshold, 100=at/above optimal
+  // hi=true: higher is better. hi=false: lower is better (e.g. leverage, days)
+  const norm=(v,bench,hi=true)=>{
+    if(!bench||!isFinite(v)||isNaN(v)) return 0;
+    const[lo,h]=bench;
+    if(h===lo) return 75;
+    if(hi){
+      if(v>=h) return 100;
+      if(v>=lo) return Math.round(50+50*(v-lo)/(h-lo));
+      return lo>0?Math.round(Math.max(0,50*v/lo)):0;
+    } else {
+      if(v<=lo) return 100;
+      if(v<=h) return Math.round(50+50*(h-v)/(h-lo));
+      return h>0?Math.round(Math.max(0,50*h/v)):0;
+    }
+  };
+  // 8 key financial dimensions: Liquidez, Rentabilidad, Eficiencia, Cobertura,
+  // Apalancamiento(inv), Margen EBIT, Flujo Caja, ROE
+  const dims=[
+    {lbl:'Liquidez',v:r.currentRatio,b:G(sec,'currentRatio'),hi:true},
+    {lbl:'Mg.Bruto',v:r.grossMargin,b:G(sec,'grossMargin'),hi:true},
+    {lbl:'Mg.EBIT',v:r.ebitMargin,b:G(sec,'ebitMargin'),hi:true},
+    {lbl:'ROE',v:r.roe,b:G(sec,'roe'),hi:true},
+    {lbl:'ROA',v:r.roa,b:G(sec,'roa'),hi:true},
+    {lbl:'Cobertura',v:r.icr<900?r.icr:G(sec,'icr')[1],b:G(sec,'icr'),hi:true},
+    {lbl:'Bajo Apal.',v:r.debtEquity,b:G(sec,'debtEquity'),hi:false},
+    {lbl:'Efic.Activos',v:r.rotAct,b:G(sec,'rotAct'),hi:true},
+  ];
+  const empresa=dims.map(d=>norm(d.v,d.b,d.hi));
+  // Benchmark: min threshold = 50 (just meets sector minimum), optimal = 100
+  const benchMin=dims.map(()=>50);
+  const benchOpt=dims.map(()=>100);
+  const ctx=document.getElementById('radarC').getContext('2d');
+  CH['radarC']=new Chart(ctx,{type:'radar',data:{
+    labels:dims.map(d=>d.lbl),
+    datasets:[
+      {label:'Empresa',data:empresa,
+       backgroundColor:'rgba(37,99,235,.18)',borderColor:'rgba(37,99,235,.9)',
+       borderWidth:2.5,pointBackgroundColor:'#2563EB',pointRadius:4,pointHoverRadius:6},
+      {label:'Mín. Sector',data:benchMin,
+       backgroundColor:'rgba(217,119,6,.05)',borderColor:'rgba(217,119,6,.5)',
+       borderDash:[5,3],borderWidth:1.5,pointRadius:0},
+      {label:'Óptimo Sector',data:benchOpt,
+       backgroundColor:'rgba(5,150,105,.06)',borderColor:'rgba(5,150,105,.45)',
+       borderDash:[5,3],borderWidth:1.5,pointRadius:0},
+    ]
+  },options:{responsive:true,maintainAspectRatio:false,
+    scales:{r:{min:0,max:100,
+      ticks:{stepSize:25,font:{size:8},backdropColor:'transparent'},
+      pointLabels:{font:{size:10,weight:'600'}},
+      grid:{color:'rgba(0,0,0,.06)'},
+      angleLines:{color:'rgba(0,0,0,.08)'}
+    }},
+    plugins:{legend:{position:'bottom',labels:{font:{size:10},boxWidth:12}},
+      tooltip:{callbacks:{label:c=>{
+        const d=dims[c.dataIndex];
+        if(!d) return c.label;
+        const raw=isNaN(d.v)||!isFinite(d.v)?'–':
+          (d.lbl.includes('Mg')||d.lbl==='ROE'||d.lbl==='ROA')?
+          (d.v*100).toFixed(1)+'%':d.v.toFixed(2)+'x';
+        return ` ${c.dataset.label}: ${c.raw}/100 (valor: ${raw})`;
+      }}}
+    }
+  }});
+}
+function drawMargenes(){
+  killChart('margenC');
+  const r=S.r,rp=S.rp,an=document.getElementById('f-anio').value;
+  const ctx=document.getElementById('margenC').getContext('2d');
+  CH['margenC']=new Chart(ctx,{type:'bar',data:{
+    labels:['M.Bruto','M.EBIT','M.EBITDA','M.Neto'],
+    datasets:[
+      {label:`${an} (Actual)`,data:[r.grossMargin*100,r.ebitMargin*100,r.ebitdaMargin*100,r.netMargin*100].map(v=>isNaN(v)||!isFinite(v)?0:parseFloat(v.toFixed(2))),backgroundColor:'rgba(37,99,235,.85)',borderRadius:5},
+      {label:`${an-1} (Anterior)`,data:[rp.grossMargin*100,rp.ebitMargin*100,rp.ebitdaMargin*100,rp.netMargin*100].map(v=>isNaN(v)||!isFinite(v)?0:parseFloat(v.toFixed(2))),backgroundColor:'rgba(148,163,184,.7)',borderRadius:5},
+    ]
+  },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10}}}},scales:{y:{ticks:{callback:v=>v+'%'},grid:{color:'rgba(0,0,0,.04)'}},x:{grid:{display:false}}},}});
+}
+function drawEstructura(){
+  killChart('estructuraC');
+  const b=S.b;
+  const debtOther=Math.max(0,(b.totalCL||0)-(b.shortDebt||0)+(b.totalNCL||0)-(b.longDebt||0));
+  const ctx=document.getElementById('estructuraC').getContext('2d');
+  CH['estructuraC']=new Chart(ctx,{type:'doughnut',data:{
+    labels:['Deuda CP','Deuda LP','Patrimonio','Otros Pasivos'],
+    datasets:[{data:[b.shortDebt||0,b.longDebt||0,b.totalEq||0,debtOther],backgroundColor:['#DC2626','#F97316','#059669','#94A3B8'],borderWidth:2,borderColor:'#fff',hoverOffset:5}]
+  },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10}}},tooltip:{callbacks:{label:c=>`${c.label}: ${fmt(c.raw)}`}}}}});
+}
+function drawFlujoBar(){
+  killChart('flujoC');
+  const cf=S.cf;
+  const vals=[cf.cfo,cf.cfi,cf.cff,cf.freeCashFlow];
+  const ctx=document.getElementById('flujoC').getContext('2d');
+  CH['flujoC']=new Chart(ctx,{type:'bar',data:{
+    labels:['FCO (Operac.)','FCI (Inversión)','FCF (Financ.)','FCL (Libre)'],
+    datasets:[{label:'Flujo',data:vals,backgroundColor:vals.map(v=>v>=0?'rgba(5,150,105,.85)':'rgba(220,38,38,.85)'),borderRadius:5}]
+  },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${fmt(c.raw)}`}}},scales:{y:{ticks:{callback:v=>fmt(v)},grid:{color:'rgba(0,0,0,.04)'}},x:{grid:{display:false}}}}});
+}
+
+// ---- RATIOS TAB ----
+function renderRatios(){
+  const r=S.r,rp=S.rp,p=S.p,pp=S.pp,b=S.b,bp=S.bp,cf=S.cf,sec=document.getElementById('f-sector').value;
+  const rh=`<thead><tr><th style="width:34%">Indicador</th><th style="text-align:right">Actual</th><th style="text-align:right">Anterior</th><th style="text-align:right">Var.pp / YoY</th><th style="text-align:right">Benchmark</th></tr></thead>`;
+  function rr(lbl,cur,pri,bench,hiB,unit='x',dec=2){
+    const fv=v=>isNaN(v)||!isFinite(v)?'–':(unit==='%'?fmtP(v):(unit==='d'?fmtD(v,0):(unit==='$'?fmt(v,0):v.toFixed(dec)+unit)));
+    const s=sem(cur,bench,hiB);
+    const chg=(!isNaN(cur)&&!isFinite(cur)===false&&!isNaN(pri)&&!isFinite(pri)===false)?
+      (unit==='%'?`${((cur-pri)*100).toFixed(1)}pp`:`${(((cur-pri)/Math.abs(pri||1))*100).toFixed(1)}%`):
+      '–';
+    const chgCol=hiB?(cur>=pri||isNaN(pri)?'var(--success)':'var(--danger)'):(cur<=pri||isNaN(pri)?'var(--success)':'var(--danger)');
+    const bStr=bench?bench.map(v=>unit==='%'?fmtP(v):(unit==='d'?fmtD(v,0):v.toFixed(dec)+unit)).join('–'):'–';
+    return `<tr><td>${DOT[s]} ${lbl}</td><td style="text-align:right;font-weight:600">${fv(cur)}</td><td style="text-align:right;color:var(--muted)">${fv(pri)}</td><td style="text-align:right;color:${chgCol};font-weight:500;font-size:11px">${chg}</td><td style="text-align:right;color:var(--muted);font-size:11px">${bStr}</td></tr>`;
+  }
+  function rblock(title,icon,color,rows){
+    return `<div class="card"><div class="ch"><div class="ci" style="background:${color}">${icon}</div><h2>${title}</h2></div><div style="overflow-x:auto"><table class="dt">${rh}<tbody>${rows}</tbody></table></div></div>`;
+  }
+  document.getElementById('d-ratios').innerHTML=
+    rblock('Liquidez y Solvencia Corriente','💧','#EFF6FF',
+      rr('Razón Corriente',r.currentRatio,rp.currentRatio,G(sec,'currentRatio'),true,'x')+
+      rr('Razón Ácida (Quick Ratio)',r.quickRatio,rp.quickRatio,G(sec,'quickRatio'),true,'x')+
+      rr('Razón de Caja (Cash Ratio)',r.cashRatio,rp.cashRatio,G(sec,'cashRatio'),true,'x')+
+      rr('Capital de Trabajo (WC)',r.workingCapital,rp.workingCapital,null,true,'$')+
+      rr('Rotación WC',r.wcTurnover,rp.wcTurnover,null,true,'x'))
+    +rblock('Rentabilidad','📈','#FFF7ED',
+      rr('Margen Bruto',r.grossMargin,rp.grossMargin,G(sec,'grossMargin'),true,'%')+
+      rr('Margen EBIT',r.ebitMargin,rp.ebitMargin,G(sec,'ebitMargin'),true,'%')+
+      rr('Margen EBITDA',r.ebitdaMargin,rp.ebitdaMargin,G(sec,'ebitdaMargin'),true,'%')+
+      rr('Margen Neto',r.netMargin,rp.netMargin,G(sec,'netMargin'),true,'%')+
+      rr('ROE (Retorno Patrimonio)',r.roe,rp.roe,G(sec,'roe'),true,'%')+
+      rr('ROA (Retorno Activos)',r.roa,rp.roa,G(sec,'roa'),true,'%')+
+      rr('ROIC',r.roic,rp.roic,G(sec,'roic'),true,'%')+
+      rr('ROCE',r.roce,rp.roce,[0.06,0.15],true,'%')+
+      rr('Crecimiento Ingresos YoY',r.revenueGrowth,NaN,[0.03,0.15],true,'%')+
+      rr('Crecimiento EBITDA YoY',r.ebitdaGrowth,NaN,[0.05,0.20],true,'%')+
+      rr('Tasa Efectiva Impositiva',r.taxEffRate,rp.taxEffRate,[0.25,0.38],false,'%'))
+    +rblock('Apalancamiento y Deuda','⚠️','#FEF2F2',
+      rr('Deuda/Patrimonio (D/E)',r.debtEquity,rp.debtEquity,G(sec,'debtEquity'),false,'x')+
+      rr('Deuda/Activos Totales',r.debtAssets,rp.debtAssets,G(sec,'debtAssets'),false,'x')+
+      rr('Deuda Total/EBITDA',r.debtEbitda,rp.debtEbitda,[2,4],false,'x')+
+      rr('Deuda Neta/EBITDA',r.netDebtEbitda,rp.netDebtEbitda,G(sec,'netDebtEbitda'),false,'x')+
+      rr('Cobertura Intereses (ICR)',r.icr<900?r.icr:NaN,rp.icr<900?rp.icr:NaN,G(sec,'icr'),true,'x')+
+      rr('DSCR',r.dscr,rp.dscr,[1.25,2.0],true,'x')+
+      rr('Deuda Total ($)',r.totalDebt,rp.totalDebt,null,false,'$')+
+      rr('Deuda Neta ($)',r.netDebt,rp.netDebt,null,false,'$'))
+    +rblock('Eficiencia Operacional','⚙️','#ECFDF5',
+      rr('Días Cartera (DSO)',r.dso,rp.dso,G(sec,'dso'),false,'d')+
+      rr('Días Inventario (DIO)',r.dio,rp.dio,G(sec,'dio'),false,'d')+
+      rr('Días Proveedor (DPO)',r.dpo,rp.dpo,G(sec,'dpo'),true,'d')+
+      rr('Ciclo Conversión Efectivo (CCC)',r.ccc,rp.ccc,G(sec,'ccc'),false,'d')+
+      rr('Rotación de Activos',r.rotAct,rp.rotAct,G(sec,'rotAct'),true,'x')+
+      rr('Rotación Inventarios',r.rotInv,rp.rotInv,G(sec,'rotInv'),true,'x')+
+      rr('Rotación Patrimonio',r.rotEq,rp.rotEq,null,true,'x')+
+      rr('CAPEX / Ingresos',r.capexRev,NaN,[0.02,0.06],false,'%'))
+    +rblock('Palanca Operativa y Break-Even','🔧','#F5F3FF',
+      rr('Margen Contribución',r.contribMargin,rp.contribMargin,null,true,'%')+
+      rr('Punto de Equilibrio (Ingresos)',r.breakEvenRev,NaN,null,false,'$')+
+      rr('Apalancamiento Operativo',r.opLeverage,rp.opLeverage,[1.2,2.5],false,'x')+
+      (parseInt(document.getElementById('f-emp').value)>0?rr('Ingresos por Empleado',r.revenuePerEmp,NaN,null,true,'$')+rr('EBITDA por Empleado',r.ebitdaPerEmp,NaN,null,true,'$'):''))
+    +`<div class="card"><div class="ch"><div class="ci" style="background:#F5F3FF">🔬</div><h2>Descomposición DuPont — Análisis de Rentabilidad sobre Patrimonio (ROE)</h2></div>
+
+    <!-- WHAT IS DUPONT -->
+    <div style="background:#F8FAFC;border-radius:var(--rs);padding:14px;margin-bottom:18px;font-size:13px;line-height:1.7;border-left:4px solid var(--primary)">
+      <strong>¿Qué es DuPont?</strong> Es un método que descompone el ROE (Retorno sobre Patrimonio) en sus partes para entender <em>de dónde viene</em> la rentabilidad de la empresa. Una empresa puede tener un ROE alto por tres razones muy distintas: porque vende con buen margen, porque usa sus activos eficientemente, o porque opera con mucha deuda. Entender cuál es la causa permite tomar decisiones correctas.
+    </div>
+
+    <!-- 3-FACTOR MODEL -->
+    <h3 style="font-size:13px;margin-bottom:10px">Modelo 3 Factores (clásico)</h3>
+    <div style="background:#EFF6FF;border-radius:var(--rs);padding:12px;margin-bottom:14px;font-size:12px">
+      <strong>ROE = Margen Neto × Rotación de Activos × Multiplicador de Patrimonio</strong><br>
+      ${fmtP(r.roe)} = ${fmtP(r.dp_margin)} × ${fmtX(r.dp_turnover)} × ${fmtX(r.dp_leverage)}
+    </div>
+    <div class="dp-wrap" style="margin-bottom:20px">
+      <div class="dp-row"><div class="dp-n" style="min-width:200px"><h4>ROE — Rentabilidad del Accionista</h4><div class="dv">${fmtP(r.roe)}</div><div style="font-size:10px;opacity:.8;margin-top:3px">Utilidad Neta / Patrimonio</div></div></div>
+      <div class="dp-c"></div>
+      <div class="dp-row" style="gap:10px;flex-wrap:wrap">
+        <div class="dp-n sub" style="min-width:140px">
+          <h4>① Margen Neto</h4>
+          <div class="dv">${fmtP(r.dp_margin)}</div>
+          <div style="font-size:10px;color:var(--muted);margin-top:3px">¿Cuánto gana por cada peso vendido?<br>Ut. Neta / Ingresos</div>
+        </div>
+        <span style="font-size:22px;line-height:70px;color:var(--muted);font-weight:300">×</span>
+        <div class="dp-n sub" style="min-width:140px">
+          <h4>② Rotación de Activos</h4>
+          <div class="dv">${fmtX(r.dp_turnover)}</div>
+          <div style="font-size:10px;color:var(--muted);margin-top:3px">¿Cuánto vende por cada peso de activo?<br>Ingresos / Activos</div>
+        </div>
+        <span style="font-size:22px;line-height:70px;color:var(--muted);font-weight:300">×</span>
+        <div class="dp-n sub" style="min-width:140px">
+          <h4>③ Multiplicador Patrimonio</h4>
+          <div class="dv">${fmtX(r.dp_leverage)}</div>
+          <div style="font-size:10px;color:var(--muted);margin-top:3px">¿Cuántos activos respalda cada peso de patrimonio?<br>Activos / Patrimonio</div>
+        </div>
+      </div>
+      <div class="dp-c"></div>
+      <div class="dp-row" style="gap:10px;flex-wrap:wrap">
+        <div style="text-align:center;font-size:11px;color:var(--muted);min-width:140px"><strong>${fmt(p.netIncome)}</strong><br>÷ ${fmt(p.totalRevenue)}</div>
+        <div style="min-width:22px"></div>
+        <div style="text-align:center;font-size:11px;color:var(--muted);min-width:140px"><strong>${fmt(p.totalRevenue)}</strong><br>÷ ${fmt(b.totalA)}</div>
+        <div style="min-width:22px"></div>
+        <div style="text-align:center;font-size:11px;color:var(--muted);min-width:140px"><strong>${fmt(b.totalA)}</strong><br>÷ ${fmt(b.totalEq)}</div>
+      </div>
+    </div>
+
+    <!-- INTERPRETATION BOX -->
+    <div style="background:${r.dp_leverage>4&&!isNaN(r.dp_leverage)?'var(--warn-bg)':'var(--success-bg)'};border-radius:var(--rs);padding:12px;margin-bottom:18px;font-size:12px">
+      <strong>Interpretación del ROE de ${fmtP(r.roe)}:</strong><br>
+      ${!isNaN(r.dp_margin)&&r.dp_margin<G(document.getElementById('f-sector').value,'netMargin')[0]?
+        `⚠️ <strong>Margen bajo</strong>: la empresa genera poco margen neto. El ROE se sostiene por rotación o apalancamiento, no por eficiencia operativa real.`:
+        `✅ <strong>Margen adecuado</strong>: la rentabilidad viene parcialmente de la eficiencia operacional.`}
+      ${!isNaN(r.dp_leverage)&&r.dp_leverage>4?
+        ` ⚠️ <strong>Apalancamiento alto</strong> (${fmtX(r.dp_leverage)}x): parte del ROE depende de la deuda, no del negocio puro — riesgo si suben las tasas.`:
+        ''}<br>
+      ${!isNaN(r.dp_turnover)&&r.dp_turnover<G(document.getElementById('f-sector').value,'rotAct')[0]?
+        `⚠️ <strong>Baja rotación de activos</strong>: los activos no generan suficientes ventas. Posible sobreinversión o activos improductivos.`:
+        `✅ <strong>Rotación adecuada</strong>: los activos generan ventas en línea con el sector.`}
+    </div>
+
+    <!-- 5-FACTOR MODEL -->
+    <h3 style="font-size:13px;margin-bottom:8px">Modelo 5 Factores (extendido — Dupont avanzado)</h3>
+    <div style="background:#F5F3FF;border-radius:var(--rs);padding:12px;margin-bottom:14px;font-size:12px;line-height:1.7">
+      <strong>ROE = Carga Fiscal × Carga de Intereses × Margen EBIT × Rotación Activos × Apalancamiento</strong><br>
+      <strong>${fmtP(r.dp_roe5)}</strong> = ${fmtX(r.dp_taxBurden,2)} × ${fmtX(r.dp_intBurden,2)} × ${fmtP(r.ebitMargin)} × ${fmtX(r.dp_turnover)} × ${fmtX(r.dp_leverage)}<br><br>
+      <em>Este modelo separa el efecto de impuestos y deuda del efecto operacional puro.</em>
+    </div>
+    <table class="dt" style="max-width:700px">
+      <thead><tr><th>Factor</th><th style="text-align:right">Valor</th><th>Qué mide</th><th>Interpretación</th></tr></thead>
+      <tbody>
+        <tr><td>① Carga Fiscal (Tax Burden)</td><td style="text-align:right;font-weight:700">${fmtX(r.dp_taxBurden,2)}</td><td style="font-size:11px;color:var(--muted)">Ut.Neta / EBT</td><td style="font-size:11px">Fracción de la utilidad que queda después de impuestos. Cercano a 1 = baja carga fiscal.</td></tr>
+        <tr><td>② Carga de Intereses (Interest Burden)</td><td style="text-align:right;font-weight:700">${fmtX(r.dp_intBurden,2)}</td><td style="font-size:11px;color:var(--muted)">EBT / EBIT</td><td style="font-size:11px">Fracción que queda después del gasto financiero. Cercano a 1 = poca deuda / bajo gasto financiero.</td></tr>
+        <tr><td>③ Margen EBIT</td><td style="text-align:right;font-weight:700">${fmtP(r.ebitMargin)}</td><td style="font-size:11px;color:var(--muted)">EBIT / Ingresos</td><td style="font-size:11px">Rentabilidad operativa pura, antes de deuda e impuestos.</td></tr>
+        <tr><td>④ Rotación de Activos</td><td style="text-align:right;font-weight:700">${fmtX(r.dp_turnover)}</td><td style="font-size:11px;color:var(--muted)">Ingresos / Activos</td><td style="font-size:11px">Eficiencia con que se usan los activos para generar ventas.</td></tr>
+        <tr><td>⑤ Multiplicador Patrimonio</td><td style="text-align:right;font-weight:700">${fmtX(r.dp_leverage)}</td><td style="font-size:11px;color:var(--muted)">Activos / Patrimonio</td><td style="font-size:11px">Grado de apalancamiento financiero. Mayor valor = más deuda relativa.</td></tr>
+        <tr class="tr"><td colspan="2"><strong>ROE resultante</strong></td><td colspan="2" style="font-weight:800;font-size:15px">${fmtP(r.dp_roe5)}</td></tr>
+      </tbody>
+    </table>
+    </div>`;
+}
+</script>
+<script>
+// ---- VARIANZA TAB ----
+function renderVarianza(){
+  const p=S.p,pp=S.pp,b=S.b,bp=S.bp,r=S.r,rp=S.rp;
+  const anio=parseInt(document.getElementById('f-anio').value);
+  const hasPrior=pp.totalRevenue>0||bp.totalA>0;
+
+  function varRow(lbl,cur,pri,hiB=true,unit='$',bold=false){
+    if(isNaN(cur)||isNaN(pri)||!isFinite(cur)||!isFinite(pri)) return `<tr${bold?" class='tr'":""}><td>${lbl}</td><td style="text-align:right">${unit==='%'?fmtP(cur):unit==='x'?fmtX(cur,2):fmt(cur)}</td><td style="text-align:right;color:var(--muted)">${unit==='%'?fmtP(pri):unit==='x'?fmtX(pri,2):fmt(pri)}</td><td>–</td><td>–</td><td>–</td></tr>`;
+    const dif=cur-pri;
+    const pct=pri!==0?(cur-pri)/Math.abs(pri):NaN;
+    const fav=hiB?dif>=0:dif<=0;
+    const cls=fav?'fav':'unf';
+    const arr=fav?'▲':'▼';
+    return `<tr${bold?" class='tr'":""}><td>${lbl}</td><td style="text-align:right;font-weight:600">${unit==='%'?fmtP(cur):unit==='x'?fmtX(cur,2):fmt(cur)}</td><td style="text-align:right;color:var(--muted)">${unit==='%'?fmtP(pri):unit==='x'?fmtX(pri,2):fmt(pri)}</td><td style="text-align:right" class="${cls}">${unit==='%'?fmtP(dif):unit==='x'?(dif>=0?'+':'')+dif.toFixed(2):((dif>=0?'+':'')+fmt(dif))}</td><td style="text-align:right" class="${cls}">${isNaN(pct)||!isFinite(pct)?'–':(dif>=0?'+':'')+fmtP(pct)}</td><td style="text-align:right;font-size:11px" class="${cls}">${arr} ${fav?'Favorable':'Desfavorable'}</td></tr>`;
+  }
+
+  // Price-Volume decomposition for Revenue
+  // If we had units we'd do proper PxV; approximate with margin analysis
+  const revVar=p.totalRevenue-pp.totalRevenue;
+  const cogsVar=p.cogs-pp.cogs;
+  const grossVar=p.grossProfit-pp.grossProfit;
+  const ebitVar=p.ebit-pp.ebit;
+  const netVar=p.netIncome-pp.netIncome;
+  // Volume effect on margin (mix)
+  const marginEffect=pp.totalRevenue>0?((r.grossMargin-rp.grossMargin)*pp.totalRevenue):0;
+  const volumeEffect=grossVar-marginEffect;
+
+  // Waterfall data for EBIT bridge
+  const wfItems=[
+    {lbl:'EBIT Año Anterior',val:pp.ebit,type:'base'},
+    {lbl:'Efecto Volumen/Precio',val:revVar*(1-safe(rp.grossMargin)),type:revVar>=0?'pos':'neg'},
+    {lbl:'Efecto Margen Bruto',val:marginEffect,type:marginEffect>=0?'pos':'neg'},
+    {lbl:'Var. Gastos Venta',val:-(p.selling-pp.selling),type:p.selling<=pp.selling?'pos':'neg'},
+    {lbl:'Var. Gastos Admin',val:-(p.admin-pp.admin),type:p.admin<=pp.admin?'pos':'neg'},
+    {lbl:'Var. Depreciación',val:-(p.depreciation-pp.depreciation),type:p.depreciation<=pp.depreciation?'pos':'neg'},
+    {lbl:'EBIT Año Actual',val:p.ebit,type:'base'},
+  ];
+  const wfMax=Math.max(...wfItems.map(i=>Math.abs(i.val)));
+
+  function wfBar(item){
+    const pct=wfMax>0?Math.min(100,Math.abs(item.val)/wfMax*100):0;
+    const side=item.val>=0?'right':'left';
+    return `<div class="wf-bar">
+      <div class="wf-lbl">${item.lbl}</div>
+      <div class="wf-track">
+        <div class="wf-fill ${item.type}" style="width:${pct}%;${item.val<0?'right:0':'left:0'}">
+          ${pct>12?fmt(item.val,0):''}
+        </div>
+      </div>
+      <div style="width:90px;text-align:right;font-size:11px;font-weight:600;color:${item.val>=0?'var(--success)':'var(--danger)'}">${fmt(item.val)}</div>
+    </div>`;
+  }
+
+  if(!hasPrior){
+    document.getElementById('d-varianza').innerHTML=`<div class="al al-w">⚠️ Se requieren datos del año anterior para el análisis de varianza. Ingresa los valores en la columna "Año Anterior".</div>`;
+    return;
+  }
+
+  const vHead=`<thead><tr><th>Concepto</th><th style="text-align:right">${anio}</th><th style="text-align:right">${anio-1}</th><th style="text-align:right">Variación $</th><th style="text-align:right">Variación %</th><th style="text-align:right">Dirección</th></tr></thead>`;
+
+  document.getElementById('d-varianza').innerHTML=`
+  <div class="card">
+    <div class="ch"><div class="ci" style="background:#FFF7ED">📊</div><h2>Análisis de Varianza YoY — Estado de Resultados</h2></div>
+    <div style="overflow-x:auto"><table class="vt">${vHead}<tbody>
+      ${varRow('Ingresos Operacionales',p.revenue,pp.revenue,true,'$')}
+      ${varRow('Total Ingresos',p.totalRevenue,pp.totalRevenue,true,'$',true)}
+      ${varRow('Costo de Ventas',p.cogs,pp.cogs,false,'$')}
+      ${varRow('Utilidad Bruta',p.grossProfit,pp.grossProfit,true,'$',true)}
+      ${varRow('Margen Bruto',r.grossMargin,rp.grossMargin,true,'%')}
+      ${varRow('Gastos de Ventas',p.selling,pp.selling,false,'$')}
+      ${varRow('Gastos Administrativos',p.admin,pp.admin,false,'$')}
+      ${varRow('Depreciación / Amortización',p.depreciation,pp.depreciation,false,'$')}
+      ${varRow('EBIT (Ut. Operacional)',p.ebit,pp.ebit,true,'$',true)}
+      ${varRow('Margen EBIT',r.ebitMargin,rp.ebitMargin,true,'%')}
+      ${varRow('EBITDA',p.ebitda,pp.ebitda,true,'$',true)}
+      ${varRow('Margen EBITDA',r.ebitdaMargin,rp.ebitdaMargin,true,'%')}
+      ${varRow('Gasto Financiero',p.interestExp,pp.interestExp,false,'$')}
+      ${varRow('EBT',p.ebt,pp.ebt,true,'$',true)}
+      ${varRow('Impuesto de Renta',p.taxes,pp.taxes,false,'$')}
+      ${varRow('Utilidad Neta',p.netIncome,pp.netIncome,true,'$',true)}
+      ${varRow('Margen Neto',r.netMargin,rp.netMargin,true,'%')}
+    </tbody></table></div>
+  </div>
+
+  <div class="card">
+    <div class="ch"><div class="ci" style="background:#EFF6FF">⚖️</div><h2>Análisis de Varianza YoY — Balance General</h2></div>
+    <div style="overflow-x:auto"><table class="vt">${vHead}<tbody>
+      ${varRow('Efectivo y Equivalentes',b.cash,bp.cash,true,'$')}
+      ${varRow('Cuentas por Cobrar (neto)',b.receivables-b.allowance,bp.receivables-bp.allowance,false,'$')}
+      ${varRow('Inventarios',b.inventory,bp.inventory,false,'$')}
+      ${varRow('Total Activo Corriente',b.totalCA,bp.totalCA,true,'$',true)}
+      ${varRow('PPE Neto',b.ppe-b.accDepr,bp.ppe-bp.accDepr,true,'$')}
+      ${varRow('Total Activo',b.totalA,bp.totalA,true,'$',true)}
+      ${varRow('Deuda CP',b.shortDebt,bp.shortDebt,false,'$')}
+      ${varRow('Proveedores / Cuentas Pagar',b.payables,bp.payables,false,'$')}
+      ${varRow('Total Pasivo Corriente',b.totalCL,bp.totalCL,false,'$',true)}
+      ${varRow('Deuda LP',b.longDebt,bp.longDebt,false,'$')}
+      ${varRow('Total Pasivo',b.totalL,bp.totalL,false,'$',true)}
+      ${varRow('Total Patrimonio',b.totalEq,bp.totalEq,true,'$',true)}
+      ${varRow('Deuda Neta',r.netDebt,rp.netDebt,false,'$')}
+    </tbody></table></div>
+  </div>
+
+  <div class="card">
+    <div class="ch"><div class="ci" style="background:#ECFDF5">📐</div><h2>Varianza de Indicadores Clave YoY</h2></div>
+    <div style="overflow-x:auto"><table class="vt">${vHead}<tbody>
+      ${varRow('Razón Corriente',r.currentRatio,rp.currentRatio,true,'x')}
+      ${varRow('Razón Ácida',r.quickRatio,rp.quickRatio,true,'x')}
+      ${varRow('Margen Bruto',r.grossMargin,rp.grossMargin,true,'%')}
+      ${varRow('Margen EBIT',r.ebitMargin,rp.ebitMargin,true,'%')}
+      ${varRow('Margen EBITDA',r.ebitdaMargin,rp.ebitdaMargin,true,'%')}
+      ${varRow('Margen Neto',r.netMargin,rp.netMargin,true,'%')}
+      ${varRow('ROE',r.roe,rp.roe,true,'%')}
+      ${varRow('ROA',r.roa,rp.roa,true,'%')}
+      ${varRow('D/E',r.debtEquity,rp.debtEquity,false,'x')}
+      ${varRow('D.Neta/EBITDA',r.netDebtEbitda,rp.netDebtEbitda,false,'x')}
+      ${varRow('ICR',r.icr<900?r.icr:NaN,rp.icr<900?rp.icr:NaN,true,'x')}
+      ${varRow('DSO',r.dso,rp.dso,false,'d')}
+      ${varRow('DIO',r.dio,rp.dio,false,'d')}
+      ${varRow('DPO',r.dpo,rp.dpo,true,'d')}
+      ${varRow('CCC',r.ccc,rp.ccc,false,'d')}
+    </tbody></table></div>
+  </div>
+
+  <div class="card">
+    <div class="ch"><div class="ci" style="background:#F5F3FF">🌊</div><h2>Bridge / Waterfall — Descomposición EBIT YoY</h2></div>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:16px">Muestra cómo los diferentes drivers explican la variación del EBIT entre periodos.</p>
+    ${wfItems.map(wfBar).join('')}
+    <div style="margin-top:12px;padding:12px;background:var(--bg);border-radius:var(--rs);font-size:12px">
+      <strong>Descomposición del Margen Bruto:</strong><br>
+      Efecto Volumen/Precio: <span class="${volumeEffect>=0?'fav':'unf'}">${fmt(volumeEffect)}</span> &nbsp;|&nbsp;
+      Efecto Mix/Margen: <span class="${marginEffect>=0?'fav':'unf'}">${fmt(marginEffect)}</span> &nbsp;|&nbsp;
+      Total variación utilidad bruta: <span class="${grossVar>=0?'fav':'unf'}">${fmt(grossVar)}</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ch"><div class="ci" style="background:#FEF2F2">📉</div><h2>Gráfica Comparativa de Márgenes</h2></div>
+    <div class="cg" style="margin-bottom:0"><div class="cc"><h3>Evolución Indicadores de Liquidez</h3><canvas id="varLiqC" height="240"></canvas></div><div class="cc"><h3>Evolución Indicadores de Deuda</h3><canvas id="varDebtC" height="240"></canvas></div></div>
+  </div>`;
+  setTimeout(()=>{drawVarLiq();drawVarDebt();},50);
+}
+function drawVarLiq(){
+  killChart('varLiqC');
+  const r=S.r,rp=S.rp,an=parseInt(document.getElementById('f-anio').value);
+  const ctx=document.getElementById('varLiqC').getContext('2d');
+  CH['varLiqC']=new Chart(ctx,{type:'bar',data:{
+    labels:['R.Corriente','R.Ácida','R.Caja'],
+    datasets:[
+      {label:String(an),data:[safe(r.currentRatio),safe(r.quickRatio),safe(r.cashRatio)].map(v=>+v.toFixed(2)),backgroundColor:'rgba(37,99,235,.85)',borderRadius:4},
+      {label:String(an-1),data:[safe(rp.currentRatio),safe(rp.quickRatio),safe(rp.cashRatio)].map(v=>+v.toFixed(2)),backgroundColor:'rgba(148,163,184,.7)',borderRadius:4},
+    ]
+  },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10}}}},scales:{y:{grid:{color:'rgba(0,0,0,.04)'}},x:{grid:{display:false}}}}});
+}
+function drawVarDebt(){
+  killChart('varDebtC');
+  const r=S.r,rp=S.rp,an=parseInt(document.getElementById('f-anio').value);
+  const ctx=document.getElementById('varDebtC').getContext('2d');
+  CH['varDebtC']=new Chart(ctx,{type:'bar',data:{
+    labels:['D/E','D.Neta/EBITDA','ICR÷2'],
+    datasets:[
+      {label:String(an),data:[safe(r.debtEquity),safe(r.netDebtEbitda),r.icr<900?safe(r.icr)/2:0].map(v=>+v.toFixed(2)),backgroundColor:'rgba(220,38,38,.75)',borderRadius:4},
+      {label:String(an-1),data:[safe(rp.debtEquity),safe(rp.netDebtEbitda),rp.icr<900?safe(rp.icr)/2:0].map(v=>+v.toFixed(2)),backgroundColor:'rgba(148,163,184,.7)',borderRadius:4},
+    ]
+  },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10}}}},scales:{y:{grid:{color:'rgba(0,0,0,.04)'}},x:{grid:{display:false}}}}});
+}
+
+// ---- FLUJO TAB ----
+function buildCfTable(cf){
+  function cfr(lbl,val,indent=false,bold=false,col=''){
+    const style=`${col?`color:${col};`:''}${bold?'font-weight:700;':''}`;
+    return `<tr${bold?" class='tr'":""}><td style="padding-left:${indent?28:10}px;${style}">${lbl}</td><td style="text-align:right;${style}">${isNaN(val)||val===undefined?'–':fmt(val)}</td></tr>`;
+  }
+  return `<table class="dt" style="max-width:500px">
+    <thead><tr><th style="width:72%">Concepto</th><th style="text-align:right">Valor</th></tr></thead>
+    <tbody>
+      <tr class="sh"><td colspan="2">ACTIVIDADES DE OPERACIÓN</td></tr>
+      ${cfr('Utilidad neta del periodo',cf.netIncome,true)}
+      ${cfr('(+) Depreciación / Amortización',cf.addbacks,true)}
+      ${cfr('(±) Var. Cuentas por cobrar',cf.deltaRec,true)}
+      ${cfr('(±) Var. Inventarios',cf.deltaInv,true)}
+      ${cfr('(±) Var. Proveedores',cf.deltaPay,true)}
+      ${cfr('(±) Var. Otros capital de trabajo',cf.deltaOtherWC,true)}
+      ${cfr('FCO — FLUJO OPERACIONAL',cf.cfo,false,true,cf.cfo>=0?'var(--success)':'var(--danger)')}
+      <tr class="sh"><td colspan="2">ACTIVIDADES DE INVERSIÓN</td></tr>
+      ${cfr('CAPEX (inversión neta en activos)',cf.capex,true)}
+      ${cfr('Var. intangibles y derechos',cf.deltaIntangibles,true)}
+      ${cfr('Var. inversiones LP',cf.deltaLTInv,true)}
+      ${cfr('FCI — FLUJO DE INVERSIÓN',cf.cfi,false,true,'')}
+      <tr class="sh"><td colspan="2">ACTIVIDADES DE FINANCIACIÓN</td></tr>
+      ${cfr('Var. deuda CP (neta)',cf.deltaShortDebt,true)}
+      ${cfr('Var. deuda LP (neta)',cf.deltaLongDebt,true)}
+      ${cfr('Var. capital / aportes socios',cf.deltaCapital,true)}
+      ${cfr('Dividendos pagados',cf.dividendsPaid,true)}
+      ${cfr('FCF — FLUJO DE FINANCIACIÓN',cf.cff,false,true,'')}
+      <tr class="sh"><td colspan="2">RESUMEN</td></tr>
+      ${cfr('FCL — FLUJO LIBRE (FCO+CAPEX)',cf.freeCashFlow,false,true,cf.freeCashFlow>=0?'var(--success)':'var(--danger)')}
+      ${cfr('VARIACIÓN NETA DE CAJA',cf.netChange,false,true,'')}
+    </tbody>
+  </table>`;
+}
+function renderFlujo(){
+  const cf=S.cf,p=S.p;
+  const ycfs=S.yearCFs||[];
+  const yearOpts=ycfs.length>0?`<div style="display:flex;align-items:center;gap:10px;margin-left:auto">
+    <label style="font-size:12px;font-weight:600;color:var(--muted)">Año:</label>
+    <select id="cfYearSel" style="font-size:13px;padding:4px 10px;border:1px solid var(--border);border-radius:var(--rs);background:var(--card)">
+      <option value="-1">Actual (${document.getElementById('f-anio').value})</option>
+      ${ycfs.map((c,i)=>`<option value="${i}">${c.label}</option>`).join('')}
+    </select></div>`:'';
+  document.getElementById('d-flujo').innerHTML=`
+  <div class="al al-i">ℹ️ Flujo construido por <strong>método indirecto</strong> a partir de variaciones entre periodos.</div>
+  <div class="card">
+    <div class="ch"><div class="ci" style="background:#ECFDF5">💧</div><h2>Estado de Flujo de Efectivo</h2>${yearOpts}</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;flex-wrap:wrap">
+      <div id="cfTableWrap" style="overflow-x:auto">${buildCfTable(cf)}</div>
+      <div>
+        <div class="kg" style="grid-template-columns:1fr 1fr">
+          ${kc('FCO Margin',fmtP(cf.cfoMargin),cf.cfoMargin>0.05?'ok':cf.cfoMargin>0?'warn':'danger','FCO / Ingresos','')}
+          ${kc('FCL Margin',fmtP(cf.fcfMargin),cf.fcfMargin>=0?'ok':'danger','FCL / Ingresos','')}
+          ${kc('Conv. Caja',fmtP(cf.cfConversion),cf.cfConversion>0.7?'ok':cf.cfConversion>0.5?'warn':'danger','FCO / EBITDA','')}
+          ${kc('Cob. Deuda',isFinite(cf.fcoCovDebt)?fmtX(cf.fcoCovDebt,2):'–',safe(cf.fcoCovDebt)>0.2?'ok':safe(cf.fcoCovDebt)>0?'warn':'danger','FCO / Deuda Total','')}
+          ${kc('CAPEX',fmt(cf.capexAbs),'info','Inversión neta','')}
+          ${kc('CAPEX/Ingr',isFinite(cf.capexRev)?fmtP(cf.capexRev):'–','info','','')}
+          ${kc('Payback Deuda',isFinite(cf.paybackDebt)?cf.paybackDebt.toFixed(1)+' años':'–',safe(cf.paybackDebt)<5?'ok':safe(cf.paybackDebt)<8?'warn':'danger','Deuda / FCL','')}
+          ${kc('FCL ($)',fmt(cf.freeCashFlow),cf.freeCashFlow>=0?'ok':'danger','','')}
+        </div>
+        ${ycfs.length>0?'<div class="cc" style="margin-top:16px"><h3>📊 FCO vs FCL por Año</h3><canvas id="cfYearChart" height="220"></canvas></div>':''}
+      </div>
+    </div>
+  </div>`;
+  if(ycfs.length>0){
+    const sel=document.getElementById('cfYearSel');
+    sel.addEventListener('change',()=>{
+      const idx=parseInt(sel.value);
+      const c=idx<0?S.cf:ycfs[idx];
+      document.getElementById('cfTableWrap').innerHTML=buildCfTable(c);
+    });
+    drawCfYearChart();
+  }
+}
+function drawCfYearChart(){
+  killChart('cfYearChart');
+  const ycfs=S.yearCFs||[];if(!ycfs.length) return;
+  const labels=ycfs.map(c=>c.label);
+  const cfoData=ycfs.map(c=>c.cfo);
+  const fclData=ycfs.map(c=>c.freeCashFlow);
+  const ctx=document.getElementById('cfYearChart');if(!ctx) return;
+  CH['cfYearChart']=new Chart(ctx.getContext('2d'),{type:'bar',data:{
+    labels,
+    datasets:[
+      {label:'FCO',data:cfoData,backgroundColor:'rgba(37,99,235,.8)',borderRadius:4},
+      {label:'FCL',data:fclData,backgroundColor:fclData.map(v=>v>=0?'rgba(5,150,105,.7)':'rgba(220,38,38,.7)'),borderRadius:4},
+    ]
+  },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10}}}},scales:{y:{ticks:{callback:v=>fmt(v)},grid:{color:'rgba(0,0,0,.04)'}},x:{grid:{display:false}}}}});
+}
+</script>
+<script>
+// ---- RIESGO TAB ----
+function renderRiesgo(){
+  const r=S.r,cf=S.cf,p=S.p,b=S.b;
+  const zp=r.altmanZprime;
+  const zClass=zp>2.9?'z-safe':zp>1.23?'z-grey':'z-dist';
+  const zZone=zp>2.9?'ZONA SEGURA (Z > 2.9)':zp>1.23?'ZONA GRIS (1.23 < Z < 2.9)':'ZONA DE DISTRESS (Z < 1.23)';
+  const zDesc=zp>2.9?'Empresa financieramente sana. Baja probabilidad de insolvencia en los próximos 2 años.':
+    zp>1.23?'Zona de incertidumbre. Riesgo moderado. Requiere mejora en componentes clave.':
+    'Alto riesgo de insolvencia. Históricamente ~72% de empresas en esta zona quiebran en 24 meses.';
+
+  // Stress test: what if revenue drops 10%, 20%, 30%
+  function stress(pctDrop){
+    const newRev=p.totalRevenue*(1-pctDrop);
+    const newEbit=newRev-p.cogs*(newRev/p.totalRevenue)-p.selling*(newRev/p.totalRevenue)-p.admin-p.depreciation;
+    const newICR=p.interestExp>0?newEbit/p.interestExp:999;
+    const newNet=newEbit-p.interestExp-p.taxes*(newEbit>0?1:0);
+    return {rev:newRev,ebit:newEbit,icr:newICR,net:newNet,
+      ebitM:newRev>0?newEbit/newRev:0,netM:newRev>0?newNet/newRev:0};
+  }
+  const s10=stress(0.10),s20=stress(0.20),s30=stress(0.30);
+
+  // Sensitivity: EBITDA needed to keep key ratios
+  const minEbitdaICR=p.interestExp*3; // ICR=3
+  const minEbitdaND=r.netDebt/3.5; // Debt/EBITDA=3.5
+  const minEbitdaCFO=r.totalDebt*0.2; // CFO/debt=0.2
+
+  function sRow(lbl,v0,v10,v20,v30,hiB=true){
+    const fv=v=>isNaN(v)||!isFinite(v)?'–':(Math.abs(v)>100?fmt(v):fmtP(v));
+    const ok=(v,base)=>hiB?(v>=base*0.9?'ok':'danger'):(v<=base*1.1?'ok':'danger');
+    return `<tr><td>${lbl}</td><td style="text-align:right;font-weight:600">${fv(v0)}</td>
+      <td style="text-align:right;color:var(${ok(v10,v0)==='ok'?'--warn':'--danger'})">${fv(v10)}</td>
+      <td style="text-align:right;color:var(${ok(v20,v0)==='ok'?'--warn':'--danger'})">${fv(v20)}</td>
+      <td style="text-align:right;color:var(--danger)">${fv(v30)}</td></tr>`;
+  }
+
+  document.getElementById('d-riesgo').innerHTML=`
+  <div class="card">
+    <div class="ch"><div class="ci" style="background:#F5F3FF">🔢</div><h2>Altman Z-Score (Modelo Empresa Privada)</h2></div>
+    <div style="display:flex;align-items:flex-start;gap:20px;flex-wrap:wrap">
+      <div style="flex:0 0 auto">
+        <div class="z-badge ${zClass}" style="font-size:14px;padding:10px 20px;margin-bottom:12px">Z' = ${isFinite(zp)?zp.toFixed(3):'–'} — ${zZone}</div>
+        <p style="font-size:12px;color:var(--muted);max-width:400px">${zDesc}</p>
+        <div style="margin-top:14px;font-size:12px">
+          <strong>Umbrales:</strong><br>
+          <span class="z-badge z-safe" style="display:inline-flex;margin:3px 3px 3px 0">Z' > 2.9 Seguro</span>
+          <span class="z-badge z-grey" style="display:inline-flex;margin:3px 3px 3px 0">1.23 < Z' < 2.9 Gris</span>
+          <span class="z-badge z-dist" style="display:inline-flex;margin:3px 3px 3px 0">Z' < 1.23 Distress</span>
+        </div>
+      </div>
+      <div style="flex:1;min-width:280px">
+        <table class="dt">
+          <thead><tr><th>Factor</th><th style="text-align:right">Valor</th><th style="text-align:right">Peso</th><th style="text-align:right">Contribución</th></tr></thead>
+          <tbody>
+            <tr><td>X1: (Act.Corr – Pas.Corr) / Activos</td><td style="text-align:right">${r.x1?.toFixed(3)}</td><td style="text-align:right">0.717</td><td style="text-align:right;font-weight:600">${(0.717*r.x1)?.toFixed(3)}</td></tr>
+            <tr><td>X2: Utilidades Retenidas / Activos</td><td style="text-align:right">${r.x2?.toFixed(3)}</td><td style="text-align:right">0.847</td><td style="text-align:right;font-weight:600">${(0.847*r.x2)?.toFixed(3)}</td></tr>
+            <tr><td>X3: EBIT / Activos Totales</td><td style="text-align:right">${r.x3?.toFixed(3)}</td><td style="text-align:right">3.107</td><td style="text-align:right;font-weight:600">${(3.107*r.x3)?.toFixed(3)}</td></tr>
+            <tr><td>X4: Patrimonio (libro) / Total Deuda</td><td style="text-align:right">${r.x4?.toFixed(3)}</td><td style="text-align:right">0.420</td><td style="text-align:right;font-weight:600">${(0.420*r.x4)?.toFixed(3)}</td></tr>
+            <tr><td>X5: Ventas / Activos Totales</td><td style="text-align:right">${r.x5?.toFixed(3)}</td><td style="text-align:right">0.998</td><td style="text-align:right;font-weight:600">${(0.998*r.x5)?.toFixed(3)}</td></tr>
+            <tr class="tr"><td colspan="3"><strong>Z-Score Total</strong></td><td style="text-align:right;font-size:16px;font-weight:800">${isFinite(zp)?zp.toFixed(3):'–'}</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ch"><div class="ci" style="background:#FEF2F2">⚡</div><h2>Análisis de Sensibilidad — Escenarios de Estrés</h2></div>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:14px">Impacto en resultados ante caídas en ingresos. Asume costos variables proporcionales, costos fijos estables.</p>
+    <div style="overflow-x:auto"><table class="dt">
+      <thead><tr><th>Métrica</th><th style="text-align:right">Base</th><th style="text-align:right">–10% ingr.</th><th style="text-align:right">–20% ingr.</th><th style="text-align:right">–30% ingr.</th></tr></thead>
+      <tbody>
+        ${sRow('Ingresos',p.totalRevenue,s10.rev,s20.rev,s30.rev)}
+        ${sRow('EBIT',p.ebit,s10.ebit,s20.ebit,s30.ebit)}
+        ${sRow('Margen EBIT %',r.ebitMargin,s10.ebitM,s20.ebitM,s30.ebitM)}
+        ${sRow('ICR',r.icr<900?r.icr:NaN,s10.icr<900?s10.icr:NaN,s20.icr<900?s20.icr:NaN,s30.icr<900?s30.icr:NaN)}
+        ${sRow('Utilidad Neta',p.netIncome,s10.net,s20.net,s30.net)}
+        ${sRow('Margen Neto %',r.netMargin,s10.netM,s20.netM,s30.netM)}
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="card">
+    <div class="ch"><div class="ci" style="background:#FFFBEB">🎯</div><h2>Niveles Mínimos de EBITDA para Cumplir Compromisos Financieros</h2></div>
+    <div class="kg" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+      ${kc('EBITDA mín. ICR≥3x',p.interestExp>0?fmt(minEbitdaICR):'N/A',p.ebitda>=minEbitdaICR?'ok':'danger','Intereses × 3','')}
+      ${kc('EBITDA mín. D.Neta/EBITDA≤3.5',r.netDebt>0?fmt(minEbitdaND):'N/A',p.ebitda>=minEbitdaND?'ok':'danger','Deuda Neta / 3.5','')}
+      ${kc('EBITDA actual',fmt(p.ebitda),'info','Referencia actual','')}
+      ${kc('Brecha vs mín. ICR',p.interestExp>0?fmt(p.ebitda-minEbitdaICR):'N/A',(p.ebitda-minEbitdaICR)>=0?'ok':'danger','Buffer disponible','')}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ch"><div class="ci" style="background:#ECFDF5">🦫</div><h2>Indicadores Beaver de Alerta Temprana</h2></div>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:14px">El modelo Beaver (1966) usa ratios individuales para predecir quiebra. Señales de alerta cuando los valores están en zona negativa.</p>
+    <div class="kg" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+      ${kc('FCO / Deuda Total',isFinite(r.beaverCFO_Debt)?fmtX(r.beaverCFO_Debt,2):'–',safe(r.beaverCFO_Debt)>0.3?'ok':safe(r.beaverCFO_Debt)>0?'warn':'danger','Señal: <0.05 riesgo','')}
+      ${kc('Ut.Neta / Activos',isFinite(r.beaverNI_Assets)?fmtP(r.beaverNI_Assets):'–',safe(r.beaverNI_Assets)>0.04?'ok':safe(r.beaverNI_Assets)>0?'warn':'danger','Señal: <0 riesgo','')}
+      ${kc('Deuda / Activos',isFinite(r.beaverDebt_Assets)?fmtX(r.beaverDebt_Assets):'–',safe(r.beaverDebt_Assets)<0.5?'ok':safe(r.beaverDebt_Assets)<0.7?'warn':'danger','Señal: >0.7 riesgo','')}
+      ${kc('Cap.Trabajo / Activos',b.totalA>0?fmtX(r.workingCapital/b.totalA):'–',r.workingCapital/b.totalA>0.1?'ok':r.workingCapital/b.totalA>0?'warn':'danger','Señal: <0 riesgo','')}
+    </div>
+  </div>`;
+}
+
+// ---- HALLAZGOS TAB ----
+function renderHallazgos(){
+  const r=S.r,cf=S.cf;
+  const nom=document.getElementById('f-nombre').value||'la empresa';
+  const anio=document.getElementById('f-anio').value;
+  const sc=S.score;
+  const scCol=sc>=70?'var(--success)':sc>=50?'var(--warn)':'var(--danger)';
+
+  const findHtml=S.findings.map(f=>`
+    <div class="fn ${f.sev}">
+      <div class="fn-h">
+        <span class="fn-b">${f.sev==='critical'?'🔴 CRÍTICO':f.sev==='warning'?'🟡 ADVERTENCIA':'🟢 OK'}</span>
+        <span class="fn-t">${f.title}</span>
+        ${f.impact&&f.impact!=='–'?`<span style="margin-left:auto;font-size:10px;background:rgba(0,0,0,.08);padding:2px 8px;border-radius:10px">Impacto: ${f.impact}</span>`:''}
+      </div>
+      <div class="fn-d">${f.desc}</div>
+      <div class="fn-r"><strong>💡 Recomendación:</strong> ${f.rec}</div>
+    </div>`).join('');
+
+  const actionRows=S.findings.filter(f=>f.sev!=='ok').map((f,i)=>`
+    <tr><td><span class="pc ${i===0?'p1':i<3?'p2':'p3'}">${i===0?'P1 URGENTE':i<3?'P2 IMPORTANTE':'P3 MONITOREO'}</span></td>
+    <td><strong>${f.title}</strong></td>
+    <td style="font-size:12px">${f.rec}</td>
+    <td style="font-size:11px;color:var(--muted)">${i===0?'0–30 días':i<3?'1–3 meses':'3–6 meses'}</td>
+    <td style="font-size:11px;font-weight:700;color:${f.impact==='Extremo'?'var(--danger)':f.impact==='Alto'?'var(--warn)':'var(--muted)'}">${f.impact||'–'}</td>
+    </tr>`).join('');
+
+  const monRows=[
+    ['Razón Corriente',S.r.currentRatio,G(document.getElementById('f-sector').value,'currentRatio')[0],true,'x',2],
+    ['Margen EBIT',S.r.ebitMargin,G(document.getElementById('f-sector').value,'ebitMargin')[0],true,'%',1],
+    ['D/E',S.r.debtEquity,G(document.getElementById('f-sector').value,'debtEquity')[1],false,'x',2],
+    ['ICR',S.r.icr<900?S.r.icr:NaN,G(document.getElementById('f-sector').value,'icr')[0],true,'x',1],
+    ['ROE',S.r.roe,G(document.getElementById('f-sector').value,'roe')[0],true,'%',1],
+    ['DSO (días)',S.r.dso,G(document.getElementById('f-sector').value,'dso')[0],false,'d',0],
+    ['FCL',S.cf.freeCashFlow,0,true,'$',0],
+    ['Altman Z\'',S.r.altmanZprime,2.9,true,'n',2],
+    ['DSCR',S.r.dscr,1.25,true,'x',2],
+  ].map(([lbl,val,meta,hiB,unit,dec])=>{
+    const fv=v=>isNaN(v)||!isFinite(v)?'–':(unit==='%'?fmtP(v):(unit==='d'?fmtD(v,0):(unit==='n'?v.toFixed(dec):(unit==='$'?fmt(v,0):v.toFixed(dec)+unit))));
+    const s=isNaN(val)||!isFinite(val)?'warn':sem(val,[meta,meta*1.5],hiB);
+    const dot=DOT[s];
+    let pct=0;
+    if(!isNaN(val)&&!isNaN(meta)&&isFinite(val)&&meta!==0){pct=hiB?Math.min(100,(val/meta)*100):Math.min(100,(meta/val)*100);pct=Math.max(0,pct);}
+    return `<tr><td>${lbl}</td><td style="text-align:right;font-weight:600">${fv(val)}</td><td style="text-align:right;color:var(--muted)">${fv(meta)}</td><td style="text-align:right">${dot}</td><td style="width:160px;padding:7px 10px"><div class="pb"><div class="pf ${s}" style="width:${pct}%"></div></div></td></tr>`;
+  }).join('');
+
+  document.getElementById('d-hallazgos').innerHTML=`
+  <div class="card">
+    <div class="ch">
+      <div class="ci" style="background:#FEF2F2">🔍</div>
+      <div><h2>Hallazgos y Recomendaciones — ${nom} · ${anio}</h2></div>
+      <div style="margin-left:auto;background:${sc>=70?'var(--success-bg)':sc>=50?'var(--warn-bg)':'var(--danger-bg)'};padding:8px 18px;border-radius:var(--rs);text-align:center">
+        <div style="font-size:28px;font-weight:800;color:${scCol}">${sc}/100</div>
+        <div style="font-size:10px;font-weight:700;color:${scCol}">HEALTH SCORE</div>
+      </div>
+    </div>
+    <div class="fl">${findHtml}</div>
+  </div>
+  ${actionRows?`<div class="card"><div class="ch"><div class="ci" style="background:#EFF6FF">🎯</div><h2>Plan de Acción Priorizado</h2></div>
+    <div style="overflow-x:auto"><table class="dt"><thead><tr><th>Prioridad</th><th>Hallazgo</th><th>Acción</th><th>Horizonte</th><th>Impacto</th></tr></thead><tbody>${actionRows}</tbody></table></div></div>`:''}
+  <div class="card">
+    <div class="ch"><div class="ci" style="background:#ECFDF5">📅</div><h2>Dashboard KPI de Monitoreo Trimestral</h2></div>
+    <table class="dt"><thead><tr><th>KPI</th><th style="text-align:right">Actual</th><th style="text-align:right">Meta Mínima</th><th style="text-align:right">Estado</th><th>Progreso hacia meta</th></tr></thead>
+    <tbody>${monRows}</tbody></table>
+  </div>`;
+}
+
+// ===================== BENCHMARK TAB =====================
+function renderBenchmark(){
+  const r=S.r,p=S.p,b=S.b,sec=document.getElementById('f-sector').value;
+  const secName={manufactura:'Manufactura',comercio:'Comercio/Distribución',servicios:'Servicios',salud:'Salud',construccion:'Construcción',alimentos:'Alimentos y Bebidas',tecnologia:'Tecnología',otro:'General'}[sec]||sec;
+
+  function bRow(metric,val,bench,hiB,unit,dec,desc){
+    const fv=v=>{
+      if(v===null||v===undefined||isNaN(v)||!isFinite(v)) return '–';
+      if(unit==='%') return (v*100).toFixed(dec)+'%';
+      if(unit==='d') return v.toFixed(0)+'d';
+      return v.toFixed(dec)+unit;
+    };
+    if(!bench||!Array.isArray(bench)||bench.length<2) return `<tr><td>${metric}</td><td colspan="5" style="color:var(--muted);font-size:11px">Sin benchmark disponible</td></tr>`;
+    const[lo,hi]=bench;
+    const hasVal = val!==null && val!==undefined && !isNaN(val) && isFinite(val);
+    const s = hasVal ? sem(val,bench,hiB) : 'warn';
+    const dot = DOT[s];
+    const barCol = s==='ok'?'var(--success)':s==='warn'?'var(--warn)':'var(--danger)';
+    const valColor = s==='ok'?'var(--success)':s==='warn'?'var(--warn)':'var(--danger)';
+
+    // --- Posición visual en escala extendida ---
+    // La barra representa un rango visual de [lo - spread*0.5 , hi + spread*0.5]
+    // donde spread = hi - lo. Esto da contexto para valores negativos y superiores.
+    // El marcador de "óptimo" cae siempre en 75% de la barra.
+    let barHTML = '';
+    if(hasVal){
+      const spread = hi - lo || Math.abs(hi) || 1;
+      const visMin = lo - spread * 0.5;   // izquierda visual
+      const visMax = hi + spread * 0.5;   // derecha visual
+      const visRange = visMax - visMin;
+
+      // Para indicadores "menor es mejor" (hiB=false), invertimos la escala visual
+      // mostrando siempre el valor en su posición real dentro del eje
+      const rawPct = visRange > 0 ? ((val - visMin) / visRange) * 100 : 50;
+      const clampedPct = Math.min(105, Math.max(-5, rawPct)); // permite leve overflow para visibilidad
+
+      // Posiciones de los marcadores de referencia (lo y hi) en la barra visual
+      const loPct  = visRange > 0 ? ((lo  - visMin) / visRange) * 100 : 25;
+      const hiPct  = visRange > 0 ? ((hi  - visMin) / visRange) * 100 : 75;
+      const zeroPct = visRange > 0 ? ((0   - visMin) / visRange) * 100 : null;
+
+      // Zona de fondo: verde entre lo y hi, gris fuera
+      const zoneLo = Math.min(loPct, hiPct).toFixed(1);
+      const zoneW  = Math.abs(hiPct - loPct).toFixed(1);
+
+      // Dot position (clamp 2–98 to always be visible)
+      const dotPos = Math.min(98, Math.max(2, clampedPct)).toFixed(1);
+
+      barHTML = `
+        <div style="position:relative;height:14px;background:#E2E8F0;border-radius:7px;overflow:visible;min-width:160px">
+          <!-- green zone between lo and hi -->
+          <div style="position:absolute;left:${zoneLo}%;width:${zoneW}%;height:14px;background:rgba(34,197,94,.18);border-radius:2px"></div>
+          <!-- lo marker -->
+          <div style="position:absolute;top:-3px;left:${loPct.toFixed(1)}%;transform:translateX(-50%);width:1.5px;height:20px;background:#94A3B8;border-radius:1px" title="Mínimo ${fv(lo)}"></div>
+          <!-- hi marker -->
+          <div style="position:absolute;top:-3px;left:${hiPct.toFixed(1)}%;transform:translateX(-50%);width:2px;height:20px;background:#64748B;border-radius:1px" title="Óptimo ${fv(hi)}"></div>
+          ${zeroPct!==null && zeroPct>2 && zeroPct<98 ? `<div style="position:absolute;top:0;left:${zeroPct.toFixed(1)}%;transform:translateX(-50%);width:1px;height:14px;background:#CBD5E1" title="Cero"></div>` : ''}
+          <!-- value dot -->
+          <div style="position:absolute;top:50%;left:${dotPos}%;transform:translate(-50%,-50%);width:14px;height:14px;background:${barCol};border:2px solid #fff;border-radius:50%;box-shadow:0 1px 4px rgba(0,0,0,.25);z-index:2" title="${fv(val)}"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:9px;color:#94A3B8;margin-top:2px;padding:0 1px">
+          <span>${fv(lo)}</span><span style="font-weight:600;color:${barCol}">${fv(val)}</span><span>${fv(hi)}</span>
+        </div>`;
+    } else {
+      barHTML = `<div style="height:14px;background:#E2E8F0;border-radius:7px;opacity:.4"></div>
+        <div style="font-size:9px;color:#94A3B8;margin-top:2px;text-align:center">Sin dato</div>`;
+    }
+
+    return `<tr>
+      <td style="font-weight:500">${dot} ${metric}</td>
+      <td style="text-align:right;font-weight:700;color:${valColor}">${fv(val)}</td>
+      <td style="text-align:right;color:var(--muted)">${fv(lo)}</td>
+      <td style="text-align:right;color:var(--muted)">${fv(hi)}</td>
+      <td style="width:220px;padding:6px 10px">${barHTML}</td>
+      <td style="font-size:11px;color:var(--muted);max-width:180px">${desc}</td>
+    </tr>`;
+  }
+
+  document.getElementById('d-benchmark').innerHTML=`
+  <div class="card">
+    <div class="ch"><div class="ci" style="background:#F5F3FF">🏆</div>
+      <div><h2>Benchmarking vs Sector: ${secName}</h2>
+      <span style="font-size:11px;color:var(--muted)">Barra: zona verde = rango óptimo del sector. Punto colorido = valor empresa. Líneas grises = mínimo y óptimo sectorial.</span></div>
+    </div>
+    <div style="overflow-x:auto">
+    <table class="dt">
+      <thead><tr><th style="width:22%">Indicador</th><th style="text-align:right">Empresa</th><th style="text-align:right">Mínimo</th><th style="text-align:right">Óptimo</th><th>Posición</th><th>Interpretación</th></tr></thead>
+      <tbody>
+        <tr class="sh"><td colspan="6">LIQUIDEZ</td></tr>
+        ${bRow('Razón Corriente',r.currentRatio,G(sec,'currentRatio'),true,'x',2,'Capacidad de pago corto plazo con activos corrientes.')}
+        ${bRow('Razón Ácida',r.quickRatio,G(sec,'quickRatio'),true,'x',2,'Liquidez inmediata sin depender de inventario.')}
+        ${bRow('Razón de Caja',r.cashRatio,G(sec,'cashRatio'),true,'x',2,'Solo efectivo vs pasivos corrientes. La más exigente.')}
+        <tr class="sh"><td colspan="6">RENTABILIDAD</td></tr>
+        ${bRow('Margen Bruto',r.grossMargin,G(sec,'grossMargin'),true,'%',1,'Eficiencia en producción o compra de mercancía.')}
+        ${bRow('Margen EBIT',r.ebitMargin,G(sec,'ebitMargin'),true,'%',1,'Rentabilidad operativa antes de intereses e impuestos.')}
+        ${bRow('Margen EBITDA',r.ebitdaMargin,G(sec,'ebitdaMargin'),true,'%',1,'Generación de caja operativa. Útil para comparar sectores.')}
+        ${bRow('Margen Neto',r.netMargin,G(sec,'netMargin'),true,'%',1,'Utilidad neta final para los accionistas.')}
+        ${bRow('ROE',r.roe,G(sec,'roe'),true,'%',1,'Retorno sobre la inversión de los socios.')}
+        ${bRow('ROA',r.roa,G(sec,'roa'),true,'%',1,'Eficiencia en el uso de todos los activos.')}
+        <tr class="sh"><td colspan="6">APALANCAMIENTO</td></tr>
+        ${bRow('Deuda/Patrimonio',r.debtEquity,G(sec,'debtEquity'),false,'x',2,'Proporción entre deuda de terceros y capital propio.')}
+        ${bRow('Deuda/Activos',r.debtAssets,G(sec,'debtAssets'),false,'x',2,'Qué fracción del activo total es financiada por deuda.')}
+        ${bRow('D.Neta/EBITDA',r.netDebtEbitda,G(sec,'netDebtEbitda'),false,'x',1,'Años de EBITDA para pagar la deuda neta.')}
+        ${bRow('ICR',r.icr<900?r.icr:NaN,G(sec,'icr'),true,'x',1,'Veces que el EBIT cubre el gasto financiero.')}
+        <tr class="sh"><td colspan="6">EFICIENCIA</td></tr>
+        ${bRow('DSO (días cartera)',r.dso,G(sec,'dso'),false,'d',0,'Días promedio que tarda el cobro a clientes.')}
+        ${bRow('DIO (días inventario)',r.dio,G(sec,'dio'),false,'d',0,'Días que permanece el inventario antes de venderse.')}
+        ${bRow('DPO (días proveedor)',r.dpo,G(sec,'dpo'),true,'d',0,'Días de plazo con proveedores. Mayor = mejor para caja.')}
+        ${bRow('CCC (ciclo caja)',r.ccc,G(sec,'ccc'),false,'d',0,'Días totales atrapados en capital de trabajo operativo.')}
+        ${bRow('Rotación de Activos',r.rotAct,G(sec,'rotAct'),true,'x',2,'Ventas generadas por cada peso de activo total.')}
+      </tbody>
+    </table></div>
+  </div>
+  <div class="cg">
+    <div class="cc"><h3>📊 Empresa vs Mínimo / Óptimo Sectorial</h3><canvas id="bmRadar" height="260"></canvas></div>
+    <div class="cc"><h3>📐 Brechas de Rentabilidad vs Sector</h3><canvas id="bmGaps" height="260"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="ch"><div class="ci" style="background:#ECFDF5">🎯</div><h2>Resumen de Brechas y Oportunidades</h2></div>
+    <div id="bm-gaps-text"></div>
+  </div>`;
+  setTimeout(()=>{drawBmRadar(sec);drawBmGaps(sec);renderBmGapsText(sec);},50);
+}
+
+function drawBmRadar(sec){
+  killChart('bmRadar');
+  const r=S.r;
+  const norm=(v,b,hi=true)=>{
+    if(!b||!isFinite(v)||isNaN(v)) return 0;
+    const[lo,h]=b; if(h===lo) return 75;
+    if(hi){if(v>=h) return 100;if(v>=lo) return Math.round(50+50*(v-lo)/(h-lo));return lo>0?Math.round(Math.max(0,50*v/lo)):0;}
+    else{if(v<=lo) return 100;if(v<=h) return Math.round(50+50*(h-v)/(h-lo));return h>0?Math.round(Math.max(0,50*h/v)):0;}
+  };
+  const ctx=document.getElementById('bmRadar').getContext('2d');
+  CH['bmRadar']=new Chart(ctx,{type:'radar',data:{
+    labels:['R.Corriente','M.Bruto','M.EBIT','M.EBITDA','M.Neto','ROE','D/E(inv)','ICR','Rot.Activos'],
+    datasets:[
+      {label:'Empresa',data:[
+        norm(r.currentRatio,G(sec,'currentRatio')),norm(r.grossMargin,G(sec,'grossMargin')),
+        norm(r.ebitMargin,G(sec,'ebitMargin')),norm(r.ebitdaMargin,G(sec,'ebitdaMargin')),
+        norm(r.netMargin,G(sec,'netMargin')),norm(r.roe,G(sec,'roe')),
+        norm(r.debtEquity,G(sec,'debtEquity'),false),norm(r.icr<900?r.icr:NaN,G(sec,'icr')),
+        norm(r.rotAct,G(sec,'rotAct')),
+      ],backgroundColor:'rgba(37,99,235,.2)',borderColor:'#2563EB',borderWidth:2,pointBackgroundColor:'#2563EB'},
+      {label:'Mínimo sectorial',data:[100,100,100,100,100,100,100,100,100].map(v=>50),
+        backgroundColor:'rgba(217,119,6,.05)',borderColor:'rgba(217,119,6,.5)',borderDash:[4,4],borderWidth:1.5,pointRadius:0},
+      {label:'Óptimo sectorial',data:[100,100,100,100,100,100,100,100,100],
+        backgroundColor:'rgba(5,150,105,.05)',borderColor:'rgba(5,150,105,.4)',borderDash:[4,4],borderWidth:1.5,pointRadius:0},
+    ]
+  },options:{responsive:true,maintainAspectRatio:false,scales:{r:{min:0,max:100,ticks:{stepSize:25,font:{size:8}},pointLabels:{font:{size:10}}}},plugins:{legend:{position:'bottom',labels:{font:{size:10}}}}}});
+}
+
+function drawBmGaps(sec){
+  killChart('bmGaps');
+  const r=S.r;
+  const metrics=['M.Bruto','M.EBIT','M.EBITDA','M.Neto','ROE','ROA'];
+  const vals=[r.grossMargin,r.ebitMargin,r.ebitdaMargin,r.netMargin,r.roe,r.roa].map(v=>isNaN(v)||!isFinite(v)?0:+(v*100).toFixed(1));
+  const mins=[G(sec,'grossMargin')[0],G(sec,'ebitMargin')[0],G(sec,'ebitdaMargin')[0],G(sec,'netMargin')[0],G(sec,'roe')[0],G(sec,'roa')[0]].map(v=>+(v*100).toFixed(1));
+  const maxs=[G(sec,'grossMargin')[1],G(sec,'ebitMargin')[1],G(sec,'ebitdaMargin')[1],G(sec,'netMargin')[1],G(sec,'roe')[1],G(sec,'roa')[1]].map(v=>+(v*100).toFixed(1));
+  const ctx=document.getElementById('bmGaps').getContext('2d');
+  CH['bmGaps']=new Chart(ctx,{type:'bar',data:{
+    labels:metrics,
+    datasets:[
+      {label:'Empresa',data:vals,backgroundColor:'rgba(37,99,235,.85)',borderRadius:4},
+      {label:'Mín. Sector',data:mins,backgroundColor:'rgba(220,38,38,.35)',borderRadius:4,type:'bar'},
+      {label:'Óptimo Sector',data:maxs,backgroundColor:'rgba(5,150,105,.35)',borderRadius:4,type:'bar'},
+    ]
+  },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10}}}},scales:{y:{ticks:{callback:v=>v+'%'},grid:{color:'rgba(0,0,0,.04)'}},x:{grid:{display:false}}}}});
+}
+
+function renderBmGapsText(sec){
+  const r=S.r;
+  const checks=[
+    ['Margen Bruto',r.grossMargin,G(sec,'grossMargin'),'%',v=>fmtP(v),'Reducir costos de insumos o ajustar precios de venta.'],
+    ['Margen EBIT',r.ebitMargin,G(sec,'ebitMargin'),'%',v=>fmtP(v),'Revisar estructura de gastos operativos fijos.'],
+    ['ROE',r.roe,G(sec,'roe'),'%',v=>fmtP(v),'Mejorar rentabilidad o reducir exceso de patrimonio inactivo.'],
+    ['Razón Corriente',r.currentRatio,G(sec,'currentRatio'),'x',v=>fmtX(v),'Incrementar activos líquidos o reducir pasivos CP.'],
+    ['ICR',r.icr<900?r.icr:NaN,G(sec,'icr'),'x',v=>fmtX(v,1),'Reducir deuda o incrementar EBIT.'],
+    ['CCC',r.ccc,G(sec,'ccc'),false,v=>fmtD(v,0),'Acelerar cobros, reducir inventario y negociar mejores plazos.'],
+  ];
+  let html='<div style="display:flex;flex-direction:column;gap:10px">';
+  checks.forEach(([nm,val,bench,unit,fv,sug])=>{
+    if(isNaN(val)||!isFinite(val)) return;
+    if(!bench||!Array.isArray(bench)||bench.length<2) return;
+    const[lo,hi]=bench;
+    const hiB=unit!==false;
+    const s=sem(val,bench,hiB);
+    if(s==='ok') return;
+    const gap=hiB?lo-val:val-hi;
+    const target=hiB?lo:hi;
+    html+=`<div style="background:${s==='danger'?'var(--danger-bg)':'var(--warn-bg)'};border-radius:var(--rs);padding:12px;border-left:3px solid ${s==='danger'?'var(--danger)':'var(--warn)'}">
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <div style="font-weight:700;font-size:13px">${nm}</div>
+        <div style="font-size:12px">Empresa: <strong>${fv(val)}</strong> → Meta mínima: <strong>${fv(target)}</strong> → Brecha: <strong style="color:${s==='danger'?'var(--danger)':'var(--warn)'}">+${fv(Math.abs(gap))}</strong></div>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-top:5px">💡 ${sug}</div>
+    </div>`;
+  });
+  html+='</div>';
+  document.getElementById('bm-gaps-text').innerHTML=html;
+}
+
+// ===================== TENDENCIA TAB =====================
+function renderTendencia(){
+  if(!S.years||S.years.length<2){
+    document.getElementById('d-tendencia').innerHTML=`
+    <div class="al al-i">ℹ️ Para ver el análisis de tendencia, carga un archivo Excel que tenga <strong>más de 2 columnas de datos</strong> (una por año). Las columnas B, C, D... serán interpretadas como años consecutivos anteriores al periodo actual.</div>
+    <div class="card"><div class="ch"><div class="ci" style="background:#EFF6FF">📈</div><h2>Sin datos multi-año</h2></div>
+    <p style="color:var(--muted);font-size:13px">Cuando el archivo cargado tenga 3 o más columnas de datos (concepto | año N | año N-1 | año N-2 | ...), el análisis de tendencia se calculará automáticamente aquí.</p></div>`;
+    return;
+  }
+  const years=S.years;
+  const labels=years.map(y=>y.label);
+  // Build year-pair comparison options
+  const pairOpts=[];
+  for(let i=0;i<years.length-1;i++) pairOpts.push({a:i,b:i+1,label:`${years[i].label} vs ${years[i+1].label}`});
+
+  function compRow(lbl,va,vb,unit,dec,hiB=true){
+    const fv=v=>isNaN(v)||!isFinite(v)?'–':(unit==='%'?fmtP(v):(unit==='x'?v.toFixed(dec)+'x':(unit==='$'?fmt(v,0):v.toFixed(dec))));
+    const chg=(!isNaN(va)&&isFinite(va)&&!isNaN(vb)&&isFinite(vb)&&vb!==0)?(va-vb)/Math.abs(vb):NaN;
+    const chgStr=isNaN(chg)?'–':`<span style="color:${(hiB?chg>=0:chg<=0)?'var(--success)':'var(--danger)'};font-weight:600">${chg>0?'+':''}${(chg*100).toFixed(1)}%</span>`;
+    return `<tr><td style="font-weight:500">${lbl}</td><td style="text-align:right">${fv(va)}</td><td style="text-align:right;color:var(--muted)">${fv(vb)}</td><td style="text-align:right">${chgStr}</td></tr>`;
+  }
+  function buildComp(ai,bi){
+    const ya=years[ai],yb=years[bi];
+    return `<table class="dt"><thead><tr><th style="width:36%">Indicador</th><th style="text-align:right">${ya.label}</th><th style="text-align:right">${yb.label}</th><th style="text-align:right">Var %</th></tr></thead><tbody>
+      ${compRow('Ingresos',ya.p.totalRevenue,yb.p.totalRevenue,'$',0)}
+      ${compRow('Costo de Ventas',ya.p.cogs,yb.p.cogs,'$',0,false)}
+      ${compRow('Utilidad Bruta',ya.p.grossProfit,yb.p.grossProfit,'$',0)}
+      ${compRow('Margen Bruto',ya.p.totalRevenue>0?ya.p.grossProfit/ya.p.totalRevenue:NaN,yb.p.totalRevenue>0?yb.p.grossProfit/yb.p.totalRevenue:NaN,'%',1)}
+      ${compRow('EBIT',ya.p.ebit,yb.p.ebit,'$',0)}
+      ${compRow('EBITDA',ya.p.ebitda,yb.p.ebitda,'$',0)}
+      ${compRow('Margen EBITDA',ya.p.totalRevenue>0?ya.p.ebitda/ya.p.totalRevenue:NaN,yb.p.totalRevenue>0?yb.p.ebitda/yb.p.totalRevenue:NaN,'%',1)}
+      ${compRow('Utilidad Neta',ya.p.netIncome,yb.p.netIncome,'$',0)}
+      ${compRow('Margen Neto',ya.p.totalRevenue>0?ya.p.netIncome/ya.p.totalRevenue:NaN,yb.p.totalRevenue>0?yb.p.netIncome/yb.p.totalRevenue:NaN,'%',1)}
+      <tr class="sh"><td colspan="4">BALANCE</td></tr>
+      ${compRow('Total Activos',ya.b.totalA,yb.b.totalA,'$',0)}
+      ${compRow('Total Pasivos',ya.b.totalL,yb.b.totalL,'$',0,false)}
+      ${compRow('Patrimonio',ya.b.totalEq,yb.b.totalEq,'$',0)}
+      ${compRow('Razón Corriente',ya.b.totalCL>0?ya.b.totalCA/ya.b.totalCL:NaN,yb.b.totalCL>0?yb.b.totalCA/yb.b.totalCL:NaN,'x',2)}
+      ${compRow('D/E',ya.b.totalEq>0?ya.b.totalL/ya.b.totalEq:NaN,yb.b.totalEq>0?yb.b.totalL/yb.b.totalEq:NaN,'x',2,false)}
+      ${compRow('ROE',ya.b.totalEq>0?ya.p.netIncome/ya.b.totalEq:NaN,yb.b.totalEq>0?yb.p.netIncome/yb.b.totalEq:NaN,'%',1)}
+      ${compRow('ROA',ya.b.totalA>0?ya.p.netIncome/ya.b.totalA:NaN,yb.b.totalA>0?yb.p.netIncome/yb.b.totalA:NaN,'%',1)}
+      ${compRow('ICR',ya.p.interestExp>0?ya.p.ebit/ya.p.interestExp:NaN,yb.p.interestExp>0?yb.p.ebit/yb.p.interestExp:NaN,'x',1)}
+    </tbody></table>`;
+  }
+
+  document.getElementById('d-tendencia').innerHTML=`
+  <div class="card">
+    <div class="ch"><div class="ci" style="background:#F5F3FF">🔄</div><h2>Comparativo Año a Año</h2>
+      <div style="margin-left:auto;display:flex;align-items:center;gap:8px">
+        <select id="compYearSel" style="font-size:13px;padding:4px 10px;border:1px solid var(--border);border-radius:var(--rs);background:var(--card)">
+          ${pairOpts.map((o,i)=>`<option value="${i}">${o.label}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+    <div id="compTableWrap" style="overflow-x:auto">${pairOpts.length>0?buildComp(pairOpts[0].a,pairOpts[0].b):''}</div>
+  </div>
+  <div class="card">
+    <div class="ch"><div class="ci" style="background:#EFF6FF">📈</div><h2>Análisis de Tendencia Multi-Año</h2>
+    <span style="font-size:11px;color:var(--muted);margin-left:auto">${labels.length} periodos: ${labels.join(' → ')}</span></div>
+    <div class="cg">
+      <div class="cc"><h3>📊 Ingresos y EBITDA por Año</h3><canvas id="trndRev" height="240"></canvas></div>
+      <div class="cc"><h3>📐 Evolución de Márgenes (%)</h3><canvas id="trndMgn" height="240"></canvas></div>
+      <div class="cc"><h3>⚖️ Evolución Razón Corriente y D/E</h3><canvas id="trndLiq" height="240"></canvas></div>
+      <div class="cc"><h3>🌊 Evolución EBIT y Utilidad Neta</h3><canvas id="trndProfit" height="240"></canvas></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="ch"><div class="ci" style="background:#ECFDF5">📋</div><h2>Tabla de Indicadores Históricos</h2></div>
+    <div style="overflow-x:auto">
+    <table class="vt">
+      <thead><tr><th>Indicador</th>${labels.map(l=>`<th>${l}</th>`).join('')}<th>Tendencia</th></tr></thead>
+      <tbody>
+        ${trendRow('Ingresos',years.map(y=>y.p.totalRevenue),'$',0)}
+        ${trendRow('Crecimiento %',years.map((y,i)=>i===0?NaN:(y.p.totalRevenue-years[i-1].p.totalRevenue)/Math.abs(years[i-1].p.totalRevenue)),'%',1)}
+        ${trendRow('EBITDA',years.map(y=>y.p.ebitda),'$',0)}
+        ${trendRow('Margen Bruto',years.map(y=>y.p.totalRevenue>0?y.p.grossProfit/y.p.totalRevenue:NaN),'%',1)}
+        ${trendRow('Margen EBIT',years.map(y=>y.p.totalRevenue>0?y.p.ebit/y.p.totalRevenue:NaN),'%',1)}
+        ${trendRow('Margen EBITDA',years.map(y=>y.p.totalRevenue>0?y.p.ebitda/y.p.totalRevenue:NaN),'%',1)}
+        ${trendRow('Margen Neto',years.map(y=>y.p.totalRevenue>0?y.p.netIncome/y.p.totalRevenue:NaN),'%',1)}
+        ${trendRow('Razón Corriente',years.map(y=>y.b.totalCL>0?y.b.totalCA/y.b.totalCL:NaN),'x',2)}
+        ${trendRow('D/E',years.map(y=>y.b.totalEq>0?y.b.totalL/y.b.totalEq:NaN),'x',2,false)}
+        ${trendRow('D.Neta/EBITDA',years.map(y=>y.p.ebitda>0?(y.b.shortDebt+y.b.longDebt-y.b.cash)/y.p.ebitda:NaN),'x',1,false)}
+        ${trendRow('ICR',years.map(y=>y.p.interestExp>0?y.p.ebit/y.p.interestExp:NaN),'x',1)}
+        ${trendRow('ROE',years.map(y=>y.b.totalEq>0?y.p.netIncome/y.b.totalEq:NaN),'%',1)}
+        ${trendRow('ROA',years.map(y=>y.b.totalA>0?y.p.netIncome/y.b.totalA:NaN),'%',1)}
+        ${trendRow('Total Activos',years.map(y=>y.b.totalA),'$',0)}
+        ${trendRow('Total Deuda',years.map(y=>y.b.shortDebt+y.b.longDebt),'$',0,false)}
+        ${trendRow('Patrimonio',years.map(y=>y.b.totalEq),'$',0)}
+      </tbody>
+    </table></div>
+  </div>`;
+  setTimeout(()=>{
+    drawTrendCharts(years,labels);
+    const compSel=document.getElementById('compYearSel');
+    if(compSel){
+      compSel.addEventListener('change',()=>{
+        const idx=parseInt(compSel.value);
+        const pair=pairOpts[idx];
+        if(pair) document.getElementById('compTableWrap').innerHTML=buildComp(pair.a,pair.b);
+      });
+    }
+  },50);
+}
+
+function trendRow(label,vals,unit,dec,hiB=true){
+  const fv=v=>isNaN(v)||!isFinite(v)?'–':(unit==='%'?fmtP(v):(unit==='x'?v.toFixed(dec)+'x':(unit==='$'?fmt(v,0):v.toFixed(dec))));
+  const last=vals.filter(v=>!isNaN(v)&&isFinite(v));
+  let trend='–';
+  if(last.length>=2){
+    const diff=last[last.length-1]-last[0];
+    const pct=last[0]!==0?diff/Math.abs(last[0]):0;
+    const fav=hiB?diff>0:diff<0;
+    const sign=pct>0?'+':'';
+    trend=`<span style="color:${fav?'var(--success)':'var(--danger)'};">${fav?'▲':'▼'} ${sign}${(pct*100).toFixed(1)}%</span>`;
+  }
+  return `<tr><td style="font-weight:500">${label}</td>${vals.map(v=>`<td style="text-align:right">${fv(v)}</td>`).join('')}<td style="text-align:right">${trend}</td></tr>`;
+}
+
+function drawTrendCharts(years,labels){
+  killChart('trndRev');killChart('trndMgn');killChart('trndLiq');killChart('trndProfit');
+  const revs=years.map(y=>y.p.totalRevenue);
+  const ebs=years.map(y=>y.p.ebitda);
+  const gmg=years.map(y=>y.p.totalRevenue>0?+(y.p.grossProfit/y.p.totalRevenue*100).toFixed(1):0);
+  const emg=years.map(y=>y.p.totalRevenue>0?+(y.p.ebit/y.p.totalRevenue*100).toFixed(1):0);
+  const nmg=years.map(y=>y.p.totalRevenue>0?+(y.p.netIncome/y.p.totalRevenue*100).toFixed(1):0);
+  const crr=years.map(y=>y.b.totalCL>0?+( y.b.totalCA/y.b.totalCL).toFixed(2):0);
+  const de=years.map(y=>y.b.totalEq>0?+(y.b.totalL/y.b.totalEq).toFixed(2):0);
+
+  const lineOpts=(label,color)=>({label,borderColor:color,backgroundColor:color.replace(')',', .1)').replace('rgb','rgba'),tension:.35,fill:false,borderWidth:2.5,pointRadius:4});
+
+  const ctx1=document.getElementById('trndRev').getContext('2d');
+  CH['trndRev']=new Chart(ctx1,{type:'bar',data:{labels,datasets:[
+    {label:'Ingresos',data:revs,backgroundColor:'rgba(37,99,235,.75)',borderRadius:4,yAxisID:'y'},
+    {label:'EBITDA',data:ebs,backgroundColor:'rgba(5,150,105,.6)',borderRadius:4,yAxisID:'y'},
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10}}}},scales:{y:{ticks:{callback:v=>fmt(v)},grid:{color:'rgba(0,0,0,.04)'}},x:{grid:{display:false}}}}});
+
+  const ctx2=document.getElementById('trndMgn').getContext('2d');
+  CH['trndMgn']=new Chart(ctx2,{type:'line',data:{labels,datasets:[
+    {...lineOpts('M.Bruto','rgb(37,99,235)'),data:gmg},
+    {...lineOpts('M.EBIT','rgb(5,150,105)'),data:emg},
+    {...lineOpts('M.Neto','rgb(124,58,237)'),data:nmg},
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10}}}},scales:{y:{ticks:{callback:v=>v+'%'},grid:{color:'rgba(0,0,0,.04)'}},x:{grid:{display:false}}}}});
+
+  const ctx3=document.getElementById('trndLiq').getContext('2d');
+  CH['trndLiq']=new Chart(ctx3,{type:'line',data:{labels,datasets:[
+    {...lineOpts('Razón Corriente','rgb(37,99,235)'),data:crr,yAxisID:'y'},
+    {...lineOpts('D/E','rgb(220,38,38)'),data:de,yAxisID:'y2'},
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10}}}},scales:{y:{position:'left',title:{display:true,text:'R.Corriente',font:{size:9}}},y2:{position:'right',title:{display:true,text:'D/E',font:{size:9}},grid:{drawOnChartArea:false}}}}});
+
+  const ctx4=document.getElementById('trndProfit').getContext('2d');
+  CH['trndProfit']=new Chart(ctx4,{type:'line',data:{labels,datasets:[
+    {...lineOpts('EBIT','rgb(5,150,105)'),data:years.map(y=>y.p.ebit)},
+    {...lineOpts('Utilidad Neta','rgb(124,58,237)'),data:years.map(y=>y.p.netIncome)},
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10}}}},scales:{y:{ticks:{callback:v=>fmt(v)},grid:{color:'rgba(0,0,0,.04)'}},x:{grid:{display:false}}}}});
+}
+
+// ===================== UTILITY: RESET / TABS =====================
+function resetAll(){
+  if(!confirm('¿Limpiar todos los datos?')) return;
+  document.querySelectorAll('#tBal input,#tPyg input').forEach(e=>e.value=0);
+  document.querySelectorAll('#f-nombre,#f-consultor').forEach(e=>e.value='');
+  document.getElementById('fileStatus').textContent='';
+  document.getElementById('f-anio').value='2024';
+  document.getElementById('f-emp').value='0';
+  S.analyzed=false;
+  document.getElementById('btnWord').style.display='none';
+  ['resumen','ratios','varianza','flujo','riesgo','hallazgos'].forEach(id=>{
+    document.getElementById('d-'+id).innerHTML='<div class="es"><div class="ic">⏳</div><h3>Sin datos</h3><p>Completa los datos y presiona ▶ Analizar</p></div>';
+  });
+  recalc('bal','b');recalc('pyg','p');
+  switchTab('entrada');
+}
+</script>
+<script>
+// ===================== WORD EXPORT (v8 compatible) =====================
+async function downloadWord(){
+  if(!S.analyzed){alert('Primero ejecuta el análisis.');return;}
+
+  // Detect docx API
+  const DC = window.docx;
+  if(!DC){alert('Librería docx no disponible. Verifica la conexión a internet.');return;}
+  const{Document,Paragraph,Table,TableRow,TableCell,TextRun,HeadingLevel,
+        AlignmentType,WidthType,ShadingType,Packer}=DC;
+
+  const nom=document.getElementById('f-nombre').value||'Empresa';
+  const sec=document.getElementById('f-sector').value;
+  const mon=document.getElementById('f-moneda').value;
+  const anio=document.getElementById('f-anio').value;
+  const cons=document.getElementById('f-consultor').value||'Consultor Financiero';
+  const r=S.r,cf=S.cf,p=S.p,b=S.b,rp=S.rp;
+  const scCol=S.score>=70?'059669':S.score>=50?'D97706':'DC2626';
+  const secLabel={manufactura:'Manufactura',comercio:'Comercio/Distribución',servicios:'Servicios',
+    salud:'Salud',construccion:'Construcción',alimentos:'Alimentos y Bebidas',tecnologia:'Tecnología',otro:'General'}[sec]||sec;
+
+  const BLUE='2563EB', DARK='1E293B', GRAY='64748B';
+
+  // ─── Helper builders ───────────────────────────────────────────────────────
+  function run(text,opts={}){
+    return new TextRun({text:String(text==null?'–':text),size:opts.size||22,
+      bold:opts.bold||false,color:opts.color||DARK,italics:opts.italic||false});
+  }
+  function par(runs,opts={}){
+    const children=Array.isArray(runs)?runs:[typeof runs==='string'?run(runs,opts):runs];
+    return new Paragraph({children,spacing:{after:opts.after||120,before:opts.before||0},
+      alignment:opts.align||AlignmentType.LEFT,...(opts.heading?{heading:opts.heading}:{})});
+  }
+  function h1(t){return par(run(t,{bold:true,size:30,color:BLUE}),{after:200,before:360});}
+  function h2(t){return par(run(t,{bold:true,size:25}),{after:160,before:280});}
+  function h3(t){return par(run(t,{bold:true,size:22}),{after:120,before:200});}
+  function p1(t,opts={}){return par(run(t,opts),{after:100});}
+  function bul(t){return new Paragraph({children:[run(t)],bullet:{level:0},spacing:{after:80}});}
+  function pb(){return new Paragraph({children:[new TextRun({text:'',break:1})],pageBreakBefore:true});}
+  function sep(){return par(run('─'.repeat(100),{color:'E2E8F0'}),{after:120});}
+
+  function cell(text,opts={}){
+    return new TableCell({
+      children:[new Paragraph({
+        children:[run(String(text==null?'–':text),{size:opts.hdr?18:20,bold:opts.hdr||false,color:opts.hdr?'FFFFFF':DARK})],
+        alignment:opts.right?AlignmentType.RIGHT:AlignmentType.LEFT,
+        spacing:{after:60,before:60}
+      })],
+      shading:{type:ShadingType.SOLID,color:opts.hdr?BLUE:opts.shade||'FFFFFF'},
+      ...(opts.w?{width:{size:opts.w,type:WidthType.PERCENTAGE}}:{}),
+      margins:{top:80,bottom:80,left:100,right:100},
+    });
+  }
+  function tbl(headers,rows,widths=null){
+    const makeRow=(cells,isHdr)=>new TableRow({
+      children:cells.map((c,i)=>cell(c,{hdr:isHdr,right:i>0,shade:isHdr?null:(Math.floor(i/cells.length)%2===0?'FFFFFF':'F8FAFC'),w:widths?widths[i]:null}))
+    });
+    return new Table({
+      width:{size:100,type:WidthType.PERCENTAGE},
+      rows:[makeRow(headers,true),...rows.map(r=>makeRow(r,false))]
+    });
+  }
+
+  // ─── Build sections ────────────────────────────────────────────────────────
+  const fechaStr=new Date().toLocaleDateString('es-CO',{day:'2-digit',month:'long',year:'numeric'});
+
+  const children=[
+    // ── PORTADA ──────────────────────────────────────────────────
+    par(run(' ')), par(run(' ')), par(run(' ')),
+    par(run('DIAGNÓSTICO FINANCIERO EMPRESARIAL',{bold:true,size:52,color:BLUE}),{align:AlignmentType.CENTER,after:300}),
+    par(run(nom.toUpperCase(),{bold:true,size:40}),{align:AlignmentType.CENTER,after:180}),
+    par(run(`Sector: ${secLabel}   ·   Moneda: ${mon}   ·   Periodo: ${anio}`,{size:24,color:GRAY}),{align:AlignmentType.CENTER,after:100}),
+    par(run(`Elaborado por: ${cons}`,{size:22,color:GRAY}),{align:AlignmentType.CENTER,after:80}),
+    par(run(`Fecha: ${fechaStr}`,{size:22,color:GRAY}),{align:AlignmentType.CENTER,after:500}),
+    par(run(`Score de Salud Financiera: ${S.score} / 100`,{bold:true,size:32,color:scCol}),{align:AlignmentType.CENTER,after:120}),
+    par(run(`Estado: ${S.score>=70?'✅ SALUDABLE':S.score>=50?'⚠️ MODERADO':'🔴 CRÍTICO'} · ${S.findings.filter(f=>f.sev==='critical').length} alertas críticas · ${S.findings.filter(f=>f.sev==='warning').length} advertencias · ${S.findings.filter(f=>f.sev==='ok').length} fortalezas`,{size:22,color:GRAY}),{align:AlignmentType.CENTER,after:200}),
+    pb(),
+
+    // ── 1. RESUMEN EJECUTIVO ──────────────────────────────────────
+    h1('1. RESUMEN EJECUTIVO'),
+    p1(`El presente diagnóstico financiero analiza la situación financiera de ${nom} (sector: ${secLabel}) al cierre del periodo ${anio}. El análisis se basa en los estados financieros suministrados y comprende indicadores de liquidez, rentabilidad, apalancamiento, eficiencia operacional, flujo de caja y modelos de predicción de insolvencia.`),
+    p1(`El score global de salud financiera es de ${S.score}/100, calificado como "${S.score>=70?'SALUDABLE':S.score>=50?'MODERADO':'CRÍTICO'}". Se identificaron ${S.findings.filter(f=>f.sev==='critical').length} alertas críticas, ${S.findings.filter(f=>f.sev==='warning').length} advertencias y ${S.findings.filter(f=>f.sev==='ok').length} fortalezas destacables.`),
+
+    h3('Métricas Clave del Periodo:'),
+    tbl(['Indicador',anio,String(anio-1),'Benchmark'],[
+      ['Ingresos Totales',fmt(p.totalRevenue),fmt(S.pp.totalRevenue),'–'],
+      ['EBITDA',fmt(p.ebitda),fmt(S.pp.ebitda),'–'],
+      ['Margen EBITDA',fmtP(r.ebitdaMargin),fmtP(rp.ebitdaMargin),fmtP(G(sec,'ebitdaMargin')[0])+'–'+fmtP(G(sec,'ebitdaMargin')[1])],
+      ['Margen Neto',fmtP(r.netMargin),fmtP(rp.netMargin),fmtP(G(sec,'netMargin')[0])+'–'+fmtP(G(sec,'netMargin')[1])],
+      ['Razón Corriente',fmtX(r.currentRatio),fmtX(rp.currentRatio),G(sec,'currentRatio').join('–')+'x'],
+      ['ICR (Cob.Intereses)',r.icr<900?fmtX(r.icr,1):'N/A',rp.icr<900?fmtX(rp.icr,1):'N/A','>'+G(sec,'icr')[0]+'x'],
+      ['D.Neta/EBITDA',isFinite(r.netDebtEbitda)?fmtX(r.netDebtEbitda,1):'–',isFinite(rp.netDebtEbitda)?fmtX(rp.netDebtEbitda,1):'–','<3.5x'],
+      ['DSCR',isFinite(r.dscr)?fmtX(r.dscr,2):'–','–','>1.25x'],
+      ['ROE',fmtP(r.roe),fmtP(rp.roe),'>'+fmtP(G(sec,'roe')[0])],
+      ['FCL (Flujo Libre)',fmt(cf.freeCashFlow),'–','>0'],
+      ['Altman Z\'',isFinite(r.altmanZprime)?r.altmanZprime.toFixed(2):'–','–','>2.9'],
+    ]),
+
+    h3('Principales Alertas:'),
+    ...S.findings.filter(f=>f.sev==='critical').map(f=>bul(`🔴 [CRÍTICO] ${f.title}: ${f.desc}`)),
+    ...S.findings.filter(f=>f.sev==='warning').map(f=>bul(`🟡 [ADVERTENCIA] ${f.title}: ${f.desc.substring(0,150)}`)),
+    pb(),
+
+    // ── 2. ESTADOS FINANCIEROS ────────────────────────────────────
+    h1('2. ESTADOS FINANCIEROS NORMALIZADOS'),
+    h2('2.1 Balance General'),
+    tbl(['Concepto',anio,String(anio-1),'Variación $'],[
+      ['Efectivo y equivalentes',fmt(b.cash),fmt(S.bp.cash),fmt(b.cash-S.bp.cash)],
+      ['Cuentas por cobrar (neto)',fmt(b.receivables-b.allowance),fmt(S.bp.receivables-S.bp.allowance),fmt((b.receivables-b.allowance)-(S.bp.receivables-S.bp.allowance))],
+      ['Inventarios',fmt(b.inventory),fmt(S.bp.inventory),fmt(b.inventory-S.bp.inventory)],
+      ['TOTAL ACTIVO CORRIENTE',fmt(b.totalCA),fmt(S.bp.totalCA),fmt(b.totalCA-S.bp.totalCA)],
+      ['PPE Neto',fmt(b.ppe-b.accDepr),fmt(S.bp.ppe-S.bp.accDepr),fmt((b.ppe-b.accDepr)-(S.bp.ppe-S.bp.accDepr))],
+      ['TOTAL ACTIVO NO CORRIENTE',fmt(b.totalNCA),fmt(S.bp.totalNCA),fmt(b.totalNCA-S.bp.totalNCA)],
+      ['TOTAL ACTIVO',fmt(b.totalA),fmt(S.bp.totalA),fmt(b.totalA-S.bp.totalA)],
+      ['Deuda Corto Plazo',fmt(b.shortDebt),fmt(S.bp.shortDebt),fmt(b.shortDebt-S.bp.shortDebt)],
+      ['Proveedores / Cuentas por pagar',fmt(b.payables),fmt(S.bp.payables),fmt(b.payables-S.bp.payables)],
+      ['TOTAL PASIVO CORRIENTE',fmt(b.totalCL),fmt(S.bp.totalCL),fmt(b.totalCL-S.bp.totalCL)],
+      ['Deuda Largo Plazo',fmt(b.longDebt),fmt(S.bp.longDebt),fmt(b.longDebt-S.bp.longDebt)],
+      ['TOTAL PASIVO',fmt(b.totalL),fmt(S.bp.totalL),fmt(b.totalL-S.bp.totalL)],
+      ['TOTAL PATRIMONIO',fmt(b.totalEq),fmt(S.bp.totalEq),fmt(b.totalEq-S.bp.totalEq)],
+    ]),
+    p1(' '),
+    h2('2.2 Estado de Resultados (P&G)'),
+    tbl(['Concepto',anio,'%Ingr.',String(anio-1),'%Ingr.','Var.%'],[
+      ['Ingresos operacionales',fmt(p.revenue),fmtP(p.revenue/p.totalRevenue),fmt(S.pp.revenue),fmtP(S.pp.revenue/S.pp.totalRevenue||0),isFinite(r.revenueGrowth)?fmtP(r.revenueGrowth):'–'],
+      ['TOTAL INGRESOS',fmt(p.totalRevenue),'100%',fmt(S.pp.totalRevenue),'100%','–'],
+      ['Costo de Ventas',fmt(p.cogs),fmtP(p.cogs/p.totalRevenue),fmt(S.pp.cogs),fmtP(S.pp.cogs/S.pp.totalRevenue||0),'–'],
+      ['UTILIDAD BRUTA',fmt(p.grossProfit),fmtP(r.grossMargin),fmt(S.pp.grossProfit),fmtP(rp.grossMargin),isFinite(r.grossMargin)&&isFinite(rp.grossMargin)?fmtP(r.grossMargin-rp.grossMargin):'–'],
+      ['Gastos Operacionales Total',fmt(p.totalOpEx),fmtP(p.totalOpEx/p.totalRevenue),fmt(S.pp.totalOpEx),fmtP(S.pp.totalOpEx/S.pp.totalRevenue||0),'–'],
+      ['EBIT (Ut. Operacional)',fmt(p.ebit),fmtP(r.ebitMargin),fmt(S.pp.ebit),fmtP(rp.ebitMargin),isFinite(r.ebitMargin)&&isFinite(rp.ebitMargin)?fmtP(r.ebitMargin-rp.ebitMargin):'–'],
+      ['EBITDA',fmt(p.ebitda),fmtP(r.ebitdaMargin),fmt(S.pp.ebitda),fmtP(rp.ebitdaMargin),'–'],
+      ['Gasto Financiero (intereses)',fmt(p.interestExp),fmtP(p.interestExp/p.totalRevenue),fmt(S.pp.interestExp),fmtP(S.pp.interestExp/S.pp.totalRevenue||0),'–'],
+      ['UTILIDAD NETA',fmt(p.netIncome),fmtP(r.netMargin),fmt(S.pp.netIncome),fmtP(rp.netMargin),isFinite(r.netMargin)&&isFinite(rp.netMargin)?fmtP(r.netMargin-rp.netMargin):'–'],
+    ]),
+    pb(),
+
+    // ── 3. ANÁLISIS DE INDICADORES ────────────────────────────────
+    h1('3. ANÁLISIS DE INDICADORES FINANCIEROS'),
+    h2('3.1 Indicadores de Liquidez'),
+    tbl(['Indicador','Actual','Anterior','Benchmark','Estado'],[
+      ['Razón Corriente',fmtX(r.currentRatio),fmtX(rp.currentRatio),G(sec,'currentRatio').join('–')+'x',sem(r.currentRatio,G(sec,'currentRatio'))?.toUpperCase()],
+      ['Razón Ácida',fmtX(r.quickRatio),fmtX(rp.quickRatio),G(sec,'quickRatio').join('–')+'x',sem(r.quickRatio,G(sec,'quickRatio'))?.toUpperCase()],
+      ['Razón de Caja',fmtX(r.cashRatio),'–','0.1–0.3x','–'],
+      ['Capital de Trabajo',fmt(r.workingCapital),'–','>0',r.workingCapital>=0?'OK':'CRÍTICO'],
+    ]),
+    p1(' '),
+    h2('3.2 Indicadores de Rentabilidad'),
+    tbl(['Indicador','Actual','Anterior','Benchmark','Estado'],[
+      ['Margen Bruto',fmtP(r.grossMargin),fmtP(rp.grossMargin),fmtP(G(sec,'grossMargin')[0])+'–'+fmtP(G(sec,'grossMargin')[1]),sem(r.grossMargin,G(sec,'grossMargin'))?.toUpperCase()],
+      ['Margen EBIT',fmtP(r.ebitMargin),fmtP(rp.ebitMargin),fmtP(G(sec,'ebitMargin')[0])+'–'+fmtP(G(sec,'ebitMargin')[1]),sem(r.ebitMargin,G(sec,'ebitMargin'))?.toUpperCase()],
+      ['Margen EBITDA',fmtP(r.ebitdaMargin),fmtP(rp.ebitdaMargin),'–','–'],
+      ['Margen Neto',fmtP(r.netMargin),fmtP(rp.netMargin),fmtP(G(sec,'netMargin')[0])+'–'+fmtP(G(sec,'netMargin')[1]),sem(r.netMargin,G(sec,'netMargin'))?.toUpperCase()],
+      ['ROE',fmtP(r.roe),fmtP(rp.roe),fmtP(G(sec,'roe')[0])+'–'+fmtP(G(sec,'roe')[1]),sem(r.roe,G(sec,'roe'))?.toUpperCase()],
+      ['ROA',fmtP(r.roa),fmtP(rp.roa),fmtP(G(sec,'roa')[0])+'–'+fmtP(G(sec,'roa')[1]),sem(r.roa,G(sec,'roa'))?.toUpperCase()],
+      ['ROIC',fmtP(r.roic),'–','>8%','–'],
+      ['Crecimiento Ingresos YoY',isFinite(r.revenueGrowth)?fmtP(r.revenueGrowth):'N/A','–','>3%',isFinite(r.revenueGrowth)&&r.revenueGrowth>=0?'OK':'ALERTA'],
+    ]),
+    p1(' '),
+    h2('3.3 Indicadores de Apalancamiento y Cobertura'),
+    tbl(['Indicador','Actual','Anterior','Benchmark','Estado'],[
+      ['Deuda / Patrimonio (D/E)',fmtX(r.debtEquity),fmtX(rp.debtEquity),G(sec,'debtEquity').join('–')+'x',sem(r.debtEquity,G(sec,'debtEquity'),false)?.toUpperCase()],
+      ['Deuda / Activos',fmtX(r.debtAssets),'–',G(sec,'debtAssets').join('–')+'x',sem(r.debtAssets,G(sec,'debtAssets'),false)?.toUpperCase()],
+      ['Deuda Neta / EBITDA',isFinite(r.netDebtEbitda)?fmtX(r.netDebtEbitda,1):'–',isFinite(rp.netDebtEbitda)?fmtX(rp.netDebtEbitda,1):'–','<3.5x',isFinite(r.netDebtEbitda)?sem(r.netDebtEbitda,G(sec,'netDebtEbitda'),false)?.toUpperCase():'–'],
+      ['ICR (Cob.Intereses)',r.icr<900?fmtX(r.icr,1):'N/A',rp.icr<900?fmtX(rp.icr,1):'N/A','>'+G(sec,'icr')[0]+'x',r.icr<900?sem(r.icr,G(sec,'icr'))?.toUpperCase():'OK'],
+      ['DSCR (Serv.Deuda)',isFinite(r.dscr)?fmtX(r.dscr,2):'–','–','>1.25x',isFinite(r.dscr)?sem(r.dscr,[1.25,1.5])?.toUpperCase():'–'],
+      ['Deuda Total',fmt(r.totalDebt),'–','–','–'],
+      ['Deuda Neta',fmt(r.netDebt),'–','–','–'],
+    ]),
+    p1(' '),
+    h2('3.4 Indicadores de Eficiencia Operacional'),
+    tbl(['Indicador','Actual','Anterior','Benchmark','Estado'],[
+      ['Días Cartera (DSO)',isFinite(r.dso)?fmtD(r.dso,0):'–',isFinite(rp.dso)?fmtD(rp.dso,0):'–',G(sec,'dso').join('–')+'d',isFinite(r.dso)?sem(r.dso,G(sec,'dso'),false)?.toUpperCase():'–'],
+      ['Días Inventario (DIO)',isFinite(r.dio)?fmtD(r.dio,0):'–',isFinite(rp.dio)?fmtD(rp.dio,0):'–',G(sec,'dio').join('–')+'d',isFinite(r.dio)?sem(r.dio,G(sec,'dio'),false)?.toUpperCase():'–'],
+      ['Días Proveedor (DPO)',isFinite(r.dpo)?fmtD(r.dpo,0):'–',isFinite(rp.dpo)?fmtD(rp.dpo,0):'–',G(sec,'dpo').join('–')+'d',isFinite(r.dpo)?sem(r.dpo,G(sec,'dpo'))?.toUpperCase():'–'],
+      ['Ciclo Caja (CCC)',isFinite(r.ccc)?fmtD(r.ccc,0):'–',isFinite(rp.ccc)?fmtD(rp.ccc,0):'–','<60d',isFinite(r.ccc)?sem(r.ccc,[r.ccc<60?-999:0,60],false)?.toUpperCase():'–'],
+      ['Rotación Activos',fmtX(r.rotAct),fmtX(rp.rotAct),G(sec,'rotAct').join('–')+'x',sem(r.rotAct,G(sec,'rotAct'))?.toUpperCase()],
+    ]),
+    p1(' '),
+    h2('3.5 Análisis DuPont — Descomposición del ROE'),
+    p1(`El ROE de ${fmtP(r.roe)} se descompone en tres factores:`),
+    tbl(['Factor DuPont (3F)','Fórmula','Valor','Interpretación'],[
+      ['① Margen Neto','Ut. Neta / Ingresos',fmtP(r.dp_margin),'Ganancia por cada peso vendido'],
+      ['② Rotación de Activos','Ingresos / Activos',fmtX(r.dp_turnover),'Ventas generadas por cada peso de activo'],
+      ['③ Multiplicador Patrimonio','Activos / Patrimonio',fmtX(r.dp_leverage),'Cuántos activos respalda cada peso propio'],
+      ['ROE = ①×②×③','–',fmtP(r.dp_roe),'Rentabilidad total para el accionista'],
+    ]),
+    p1(' '),
+    tbl(['Factor DuPont (5F)','Fórmula','Valor','Interpretación'],[
+      ['① Carga Fiscal','Ut.Neta / EBT',fmtX(r.dp_taxBurden,2),'1=sin impuestos; menor=más carga fiscal'],
+      ['② Carga Intereses','EBT / EBIT',fmtX(r.dp_intBurden,2),'1=sin deuda; menor=más gasto financiero'],
+      ['③ Margen EBIT','EBIT / Ingresos',fmtP(r.ebitMargin),'Rentabilidad operativa pura'],
+      ['④ Rotación Activos','Ingresos / Activos',fmtX(r.dp_turnover),'Eficiencia uso de activos'],
+      ['⑤ Multiplicador','Activos / Patrimonio',fmtX(r.dp_leverage),'Nivel de apalancamiento'],
+      ['ROE = ①×②×③×④×⑤','–',fmtP(r.dp_roe5),'Rentabilidad total (5 factores)'],
+    ]),
+    pb(),
+
+    // ── 4. FLUJO DE CAJA ──────────────────────────────────────────
+    h1('4. ESTADO DE FLUJO DE CAJA (MÉTODO INDIRECTO)'),
+    tbl(['Concepto','Valor'],[
+      ['Utilidad neta del periodo',fmt(cf.netIncome)],
+      ['(+) Depreciación / Provisiones',fmt(cf.addbacks)],
+      ['(±) Variación en cuentas por cobrar',fmt(cf.deltaRec)],
+      ['(±) Variación en inventarios',fmt(cf.deltaInv)],
+      ['(±) Variación en proveedores',fmt(cf.deltaPay)],
+      ['(±) Variación otros capital de trabajo',fmt(cf.deltaOtherWC)],
+      ['FCO — FLUJO OPERACIONAL',fmt(cf.cfo)],
+      ['CAPEX (inversión neta activos fijos)',fmt(cf.capex)],
+      ['FCI — FLUJO DE INVERSIÓN',fmt(cf.cfi)],
+      ['Variación deuda neta',fmt(cf.deltaShortDebt+cf.deltaLongDebt)],
+      ['Dividendos pagados',fmt(cf.dividendsPaid)],
+      ['FCF — FLUJO DE FINANCIACIÓN',fmt(cf.cff)],
+      ['FCL — FLUJO LIBRE (FCO+CAPEX)',fmt(cf.freeCashFlow)],
+      ['VARIACIÓN NETA DE CAJA',fmt(cf.netChange)],
+    ]),
+    p1(' '),
+    tbl(['Métrica de Calidad de Caja','Valor','Referencia'],[
+      ['FCO Margin',fmtP(cf.cfoMargin),'>5%'],
+      ['FCL Margin',fmtP(cf.fcfMargin),'>0%'],
+      ['Conversión FCO/EBITDA',fmtP(cf.cfConversion),'>60%'],
+      ['FCO / Deuda Total',isFinite(cf.fcoCovDebt)?fmtX(cf.fcoCovDebt,2):'–','>0.20x'],
+      ['Payback de Deuda',isFinite(cf.paybackDebt)?cf.paybackDebt.toFixed(1)+' años':'–','<8 años'],
+    ]),
+    pb(),
+
+    // ── 5. ANÁLISIS DE RIESGO ─────────────────────────────────────
+    h1('5. ANÁLISIS DE RIESGO — ALTMAN Z-SCORE'),
+    p1(`Z-Score (modelo empresa privada): ${isFinite(r.altmanZprime)?r.altmanZprime.toFixed(3):'–'}`),
+    p1(`Zona: ${r.altmanZprime>2.9?'✅ SEGURA (Z > 2.9)':r.altmanZprime>1.23?'⚠️ GRIS (1.23 < Z < 2.9)':'🔴 DISTRESS — alto riesgo de insolvencia (Z < 1.23)'}`),
+    tbl(['Factor','Coeficiente','Valor','Contribución'],[
+      ['X1: WC / Activos Totales','0.717',r.x1?.toFixed(3)||'–',(0.717*r.x1)?.toFixed(3)||'–'],
+      ['X2: Ut. Retenidas / Activos','0.847',r.x2?.toFixed(3)||'–',(0.847*r.x2)?.toFixed(3)||'–'],
+      ['X3: EBIT / Activos Totales','3.107',r.x3?.toFixed(3)||'–',(3.107*r.x3)?.toFixed(3)||'–'],
+      ['X4: Patrimonio (libro) / Deuda','0.420',r.x4?.toFixed(3)||'–',(0.420*r.x4)?.toFixed(3)||'–'],
+      ['X5: Ventas / Activos Totales','0.998',r.x5?.toFixed(3)||'–',(0.998*r.x5)?.toFixed(3)||'–'],
+      ['Z-Score Total','–','–',r.altmanZprime?.toFixed(3)||'–'],
+    ]),
+    pb(),
+
+    // ── 6. HALLAZGOS Y RECOMENDACIONES ───────────────────────────
+    h1('6. HALLAZGOS Y RECOMENDACIONES'),
+    p1(`Diagnóstico completo de ${nom} · Periodo ${anio} · Score: ${S.score}/100 · ${S.score>=70?'SALUDABLE':S.score>=50?'MODERADO':'CRÍTICO'}`),
+    p1(' '),
+    ...S.findings.flatMap((f,i)=>[
+      h3(`${i+1}. [${f.sev==='critical'?'CRÍTICO':f.sev==='warning'?'ADVERTENCIA':'FORTALEZA'}] ${f.title}`),
+      p1(`Diagnóstico: ${f.desc}`),
+      p1(`Recomendación: ${f.rec}`,{bold:true}),
+      f.impact&&f.impact!=='–'?p1(`Nivel de Impacto: ${f.impact}`,{italic:true,color:GRAY}):p1(' '),
+    ]),
+    pb(),
+
+    // ── 7. PLAN DE ACCIÓN ─────────────────────────────────────────
+    h1('7. PLAN DE ACCIÓN PRIORIZADO'),
+    p1('Acciones ordenadas por urgencia e impacto potencial en la salud financiera de la empresa:'),
+    p1(' '),
+    tbl(['Prioridad','Hallazgo','Acción Recomendada','Horizonte','Impacto'],
+      S.findings.filter(f=>f.sev!=='ok').map((f,i)=>[
+        i===0?'P1 — URGENTE':i<3?'P2 — IMPORTANTE':'P3 — MONITOREO',
+        f.title,
+        f.rec,
+        i===0?'0–30 días':i<3?'1–3 meses':'3–6 meses',
+        f.impact||'–',
+      ])
+    ),
+    pb(),
+
+    // ── 8. DASHBOARD KPI ──────────────────────────────────────────
+    h1('8. DASHBOARD DE MONITOREO KPI'),
+    p1('Indicadores clave recomendados para seguimiento trimestral por la dirección:'),
+    p1(' '),
+    tbl(['KPI','Valor Actual','Meta Mínima','Estado'],[
+      ['Razón Corriente',fmtX(r.currentRatio),'>'+G(sec,'currentRatio')[0]+'x',sem(r.currentRatio,G(sec,'currentRatio'))?.toUpperCase()],
+      ['Margen EBIT',fmtP(r.ebitMargin),'>'+fmtP(G(sec,'ebitMargin')[0]),sem(r.ebitMargin,G(sec,'ebitMargin'))?.toUpperCase()],
+      ['Margen EBITDA',fmtP(r.ebitdaMargin),'>'+fmtP(G(sec,'ebitdaMargin')[0]),sem(r.ebitdaMargin,G(sec,'ebitdaMargin'))?.toUpperCase()],
+      ['D/E',fmtX(r.debtEquity),'<'+G(sec,'debtEquity')[1]+'x',sem(r.debtEquity,G(sec,'debtEquity'),false)?.toUpperCase()],
+      ['ICR',r.icr<900?fmtX(r.icr,1):'N/A','>'+G(sec,'icr')[0]+'x',r.icr<900?sem(r.icr,G(sec,'icr'))?.toUpperCase():'OK'],
+      ['DSCR',isFinite(r.dscr)?fmtX(r.dscr,2):'–','>1.25x',isFinite(r.dscr)?sem(r.dscr,[1.25,1.5])?.toUpperCase():'–'],
+      ['ROE',fmtP(r.roe),'>'+fmtP(G(sec,'roe')[0]),sem(r.roe,G(sec,'roe'))?.toUpperCase()],
+      ['FCL',fmt(cf.freeCashFlow),'>0',cf.freeCashFlow>=0?'OK':'CRÍTICO'],
+      ['Altman Z\'',r.altmanZprime?.toFixed(2)||'–','>2.9',r.altmanZprime>2.9?'OK':r.altmanZprime>1.23?'WARN':'CRÍTICO'],
+      ['CCC',isFinite(r.ccc)?fmtD(r.ccc,0):'–','<60d',isFinite(r.ccc)?sem(r.ccc,[r.ccc<60?-999:0,60],false)?.toUpperCase():'–'],
+    ]),
+    sep(),
+    par(run(`Informe confidencial · Elaborado por ${cons} · ${fechaStr}`,{color:GRAY}),{after:80}),
+    par(run(`Este informe tiene fines consultivos exclusivamente. Los indicadores deben ser validados con los estados financieros auditados. ${nom}.`,{color:'94A3B8',italic:true}),{after:80}),
+  ];
+
+  try{
+    const doc=new Document({
+      creator:cons,
+      title:`Diagnóstico Financiero ${nom} ${anio}`,
+      description:`Informe de diagnóstico financiero empresarial. Sector: ${secLabel}. Periodo: ${anio}.`,
+      styles:{
+        paragraphStyles:[
+          {id:'Normal',name:'Normal',run:{size:22,color:DARK,font:'Calibri'},paragraph:{spacing:{after:120}}},
+          {id:'Heading1',name:'Heading 1',basedOn:'Normal',run:{size:30,bold:true,color:BLUE},paragraph:{spacing:{after:180,before:360}}},
+          {id:'Heading2',name:'Heading 2',basedOn:'Normal',run:{size:25,bold:true,color:DARK},paragraph:{spacing:{after:140,before:260}}},
+          {id:'Heading3',name:'Heading 3',basedOn:'Normal',run:{size:22,bold:true,color:DARK},paragraph:{spacing:{after:100,before:180}}},
+        ]
+      },
+      sections:[{
+        properties:{page:{margin:{top:1134,right:1134,bottom:1134,left:1134}}},
+        children
+      }]
+    });
+
+    const blob=await Packer.toBlob(doc);
+    if(!blob||blob.size<1000) throw new Error('Archivo generado vacío o demasiado pequeño');
+    saveAs(blob,`Diagnostico_Financiero_${nom.replace(/[^a-zA-Z0-9]/g,'_')}_${anio}.docx`);
+    console.log('Word generado. Tamaño:',blob.size,'bytes');
+  }catch(err){
+    console.error('Error generando Word:',err);
+    alert('Error al generar Word: '+err.message+'\n\nVerifica la consola para más detalles.');
+  }
+}
+
+// ===================== PDF EXPORT =====================
+function downloadPDF(){
+  if(!S.analyzed){alert('Ejecuta el análisis primero');return;}
+  const nom=document.getElementById('f-nombre').value||'Empresa';
+  const anio=document.getElementById('f-anio').value||'2024';
+  const cons=document.getElementById('f-consultor').value||'Consultor';
+  const mon=document.getElementById('f-moneda').value||'COP';
+  const sec=document.getElementById('f-sector').value;
+  const secLabel=document.getElementById('f-sector').selectedOptions[0]?.text||sec;
+  const r=S.r,p=S.p,b=S.b,cf=S.cf;
+  const fechaStr=new Date().toLocaleDateString('es-CO',{year:'numeric',month:'long',day:'numeric'});
+
+  // Build printable HTML
+  const scoreColor=S.score>=70?'#059669':S.score>=50?'#D97706':'#DC2626';
+  const scoreLabel=S.score>=70?'SALUDABLE':S.score>=50?'MODERADO':'CRÍTICO';
+
+  const critCount=S.findings.filter(f=>f.sev==='critical').length;
+  const warnCount=S.findings.filter(f=>f.sev==='warning').length;
+  const okCount=S.findings.filter(f=>f.sev==='ok').length;
+
+  function fmtV(v){return typeof v==='number'&&isFinite(v)?v.toLocaleString('es-CO',{maximumFractionDigits:1}):'–';}
+  function fmtPV(v){return typeof v==='number'&&isFinite(v)?(v*100).toFixed(1)+'%':'–';}
+
+  const kpis=[
+    ['Razón Corriente',fmtV(r.currentRatio)+'x'],['Prueba Ácida',fmtV(r.quickRatio)+'x'],
+    ['Margen Bruto',fmtPV(r.grossMargin)],['Margen EBIT',fmtPV(r.ebitMargin)],
+    ['Margen EBITDA',fmtPV(r.ebitdaMargin)],['Margen Neto',fmtPV(r.netMargin)],
+    ['ROA',fmtPV(r.roa)],['ROE',fmtPV(r.roe)],
+    ['D/E',fmtV(r.debtEquity)+'x'],['D.Neta/EBITDA',fmtV(r.netDebtEbitda)+'x'],
+    ['ICR',fmtV(r.icr)+'x'],['DSCR',fmtV(r.dscr)+'x'],
+    ['DSO',fmtV(r.dso)+'d'],['DIO',fmtV(r.dio)+'d'],['DPO',fmtV(r.dpo)+'d'],['CCC',fmtV(r.ccc)+'d'],
+    ['FCL',fmtV(cf.freeCashFlow)],['Altman Z\'',r.altmanZprime?.toFixed(2)||'–'],
+    ['Crec. Ingresos',fmtPV(r.revenueGrowth)],['Conv. Caja',fmtPV(cf.cfConversion)],
+  ];
+
+  const kpiRows=kpis.map(([k,v])=>`<tr><td style="padding:6px 10px;border-bottom:1px solid #E2E8F0;font-size:11px">${k}</td><td style="padding:6px 10px;border-bottom:1px solid #E2E8F0;font-size:11px;text-align:right;font-weight:600">${v}</td></tr>`).join('');
+
+  const findingsHtml=S.findings.map(f=>{
+    const col=f.sev==='critical'?'#DC2626':f.sev==='warning'?'#D97706':'#059669';
+    const bg=f.sev==='critical'?'#FEF2F2':f.sev==='warning'?'#FFFBEB':'#ECFDF5';
+    const lbl=f.sev==='critical'?'CRÍTICO':f.sev==='warning'?'ADVERTENCIA':'FORTALEZA';
+    return `<div style="border-left:4px solid ${col};background:${bg};padding:12px 14px;border-radius:6px;margin-bottom:10px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+        <span style="background:${col};color:#fff;font-size:9px;font-weight:700;padding:2px 8px;border-radius:12px">${lbl}</span>
+        <span style="font-weight:600;font-size:12px">${f.title}</span>
+        ${f.impact&&f.impact!=='–'?`<span style="margin-left:auto;font-size:10px;color:#64748B">Impacto: ${f.impact}</span>`:''}
+      </div>
+      <p style="font-size:11px;color:#475569;margin:4px 0">${f.desc}</p>
+      <p style="font-size:11px;background:rgba(255,255,255,.7);padding:6px 8px;border-radius:4px;margin-top:6px"><strong>Recomendación:</strong> ${f.rec}</p>
+    </div>`;
+  }).join('');
+
+  const actionRows=S.findings.filter(f=>f.sev!=='ok').map((f,i)=>`<tr>
+    <td style="padding:6px 8px;border-bottom:1px solid #E2E8F0;font-size:10px"><span style="background:${i===0?'#FEE2E2':i<3?'#FEF3C7':'#D1FAE5'};color:${i===0?'#991B1B':i<3?'#92400E':'#065F46'};padding:2px 8px;border-radius:10px;font-weight:700">${i===0?'P1 URGENTE':i<3?'P2 IMPORTANTE':'P3 MONITOREO'}</span></td>
+    <td style="padding:6px 8px;border-bottom:1px solid #E2E8F0;font-size:10px;font-weight:500">${f.title}</td>
+    <td style="padding:6px 8px;border-bottom:1px solid #E2E8F0;font-size:10px">${f.rec}</td>
+    <td style="padding:6px 8px;border-bottom:1px solid #E2E8F0;font-size:10px">${i===0?'0–30 días':i<3?'1–3 meses':'3–6 meses'}</td>
+  </tr>`).join('');
+
+  const html=`
+  <div style="font-family:'Inter',Helvetica,Arial,sans-serif;color:#1E293B;padding:0;max-width:210mm">
+    <!-- COVER -->
+    <div style="text-align:center;padding:60px 40px 40px;border-bottom:3px solid #2563EB">
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:3px;color:#2563EB;margin-bottom:16px">Diagnóstico Financiero Empresarial</div>
+      <h1 style="font-size:28px;font-weight:800;margin:0 0 8px">${nom}</h1>
+      <p style="font-size:14px;color:#64748B">Sector: ${secLabel} · Periodo: ${anio} · Moneda: ${mon}</p>
+      <div style="margin:30px auto;width:120px;height:120px;border-radius:50%;background:${scoreColor}15;display:flex;align-items:center;justify-content:center;flex-direction:column">
+        <span style="font-size:42px;font-weight:800;color:${scoreColor}">${S.score}</span>
+        <span style="font-size:10px;font-weight:700;color:${scoreColor}">${scoreLabel}</span>
+      </div>
+      <p style="font-size:11px;color:#94A3B8">${critCount} alertas críticas · ${warnCount} advertencias · ${okCount} fortalezas</p>
+      <p style="font-size:11px;color:#94A3B8;margin-top:20px">Elaborado por: ${cons} · ${fechaStr}</p>
+    </div>
+
+    <!-- KPIs -->
+    <div style="page-break-before:always;padding:30px 20px">
+      <h2 style="font-size:16px;font-weight:700;color:#2563EB;margin-bottom:16px;border-bottom:2px solid #E2E8F0;padding-bottom:8px">Indicadores Financieros Clave</h2>
+      <table style="width:100%;border-collapse:collapse">
+        <tr><th style="padding:6px 10px;text-align:left;font-size:10px;font-weight:700;text-transform:uppercase;color:#64748B;border-bottom:2px solid #E2E8F0">Indicador</th><th style="padding:6px 10px;text-align:right;font-size:10px;font-weight:700;text-transform:uppercase;color:#64748B;border-bottom:2px solid #E2E8F0">Valor</th></tr>
+        ${kpiRows}
+      </table>
+    </div>
+
+    <!-- FINDINGS -->
+    <div style="page-break-before:always;padding:30px 20px">
+      <h2 style="font-size:16px;font-weight:700;color:#2563EB;margin-bottom:16px;border-bottom:2px solid #E2E8F0;padding-bottom:8px">Hallazgos y Recomendaciones</h2>
+      ${findingsHtml}
+    </div>
+
+    <!-- ACTION PLAN -->
+    ${actionRows?`<div style="page-break-before:always;padding:30px 20px">
+      <h2 style="font-size:16px;font-weight:700;color:#2563EB;margin-bottom:16px;border-bottom:2px solid #E2E8F0;padding-bottom:8px">Plan de Acción Priorizado</h2>
+      <table style="width:100%;border-collapse:collapse">
+        <tr><th style="padding:6px 8px;text-align:left;font-size:9px;font-weight:700;text-transform:uppercase;color:#64748B;border-bottom:2px solid #E2E8F0">Prioridad</th><th style="padding:6px 8px;text-align:left;font-size:9px;font-weight:700;text-transform:uppercase;color:#64748B;border-bottom:2px solid #E2E8F0">Hallazgo</th><th style="padding:6px 8px;text-align:left;font-size:9px;font-weight:700;text-transform:uppercase;color:#64748B;border-bottom:2px solid #E2E8F0">Acción</th><th style="padding:6px 8px;text-align:left;font-size:9px;font-weight:700;text-transform:uppercase;color:#64748B;border-bottom:2px solid #E2E8F0">Horizonte</th></tr>
+        ${actionRows}
+      </table>
+    </div>`:''}
+
+    <!-- FOOTER -->
+    <div style="padding:20px;text-align:center;border-top:1px solid #E2E8F0;margin-top:20px">
+      <p style="font-size:10px;color:#94A3B8">Informe confidencial · ${cons} · ${fechaStr}</p>
+      <p style="font-size:9px;color:#94A3B8;font-style:italic">Este informe tiene fines consultivos. Los indicadores deben ser validados con estados financieros auditados.</p>
+    </div>
+  </div>`;
+
+  const container=document.createElement('div');
+  container.innerHTML=html;
+  container.style.position='absolute';
+  container.style.left='-9999px';
+  document.body.appendChild(container);
+
+  const pdfFilename=`Diagnostico_Financiero_${nom.replace(/[^a-zA-Z0-9]/g,'_')}_${anio}.pdf`;
+  html2pdf().set({
+    margin:[10,10,10,10],
+    filename:pdfFilename,
+    image:{type:'jpeg',quality:0.98},
+    html2canvas:{scale:2,useCORS:true,letterRendering:true},
+    jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},
+    pagebreak:{mode:['avoid-all','css','legacy']}
+  }).from(container.firstElementChild).outputPdf('blob').then(blob=>{
+    document.body.removeChild(container);
+    const pdfBlob=new Blob([blob],{type:'application/pdf'});
+    const url=URL.createObjectURL(pdfBlob);
+    const a=document.createElement('a');
+    a.href=url;
+    a.download=pdfFilename;
+    a.style.display='none';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(()=>{document.body.removeChild(a);URL.revokeObjectURL(url);},1000);
+    console.log('PDF generado. Tamaño:',pdfBlob.size,'bytes');
+  }).catch(err=>{
+    document.body.removeChild(container);
+    console.error('Error PDF:',err);
+    alert('Error al generar PDF: '+err.message);
+  });
+}
+
+// ===================== BOOT =====================
+document.addEventListener('DOMContentLoaded',()=>{
+  buildTables();
+  // Pre-load demo data
+  const D={
+    'bal-cash-c':450,'bal-investments-c':100,'bal-receivables-c':1200,'bal-allowance-c':60,'bal-inventory-c':800,'bal-prepaid-c':50,'bal-otherCA-c':80,
+    'bal-ppe-c':4200,'bal-accDepr-c':700,'bal-intangibles-c':200,'bal-goodwill-c':0,'bal-ltInvestments-c':150,'bal-otherNCA-c':50,
+    'bal-shortDebt-c':600,'bal-payables-c':700,'bal-taxPayable-c':150,'bal-laborPayable-c':80,'bal-deferredRevCP-c':0,'bal-otherCL-c':120,
+    'bal-longDebt-c':1800,'bal-deferredTax-c':50,'bal-pensionLiab-c':80,'bal-otherNCL-c':70,
+    'bal-capitalStock-c':1500,'bal-premium-c':200,'bal-reserves-c':300,'bal-retainedEarnings-c':870,'bal-otherEq-c':0,
+    'bal-cash-p':380,'bal-investments-p':80,'bal-receivables-p':1100,'bal-allowance-p':55,'bal-inventory-p':900,'bal-prepaid-p':40,'bal-otherCA-p':60,
+    'bal-ppe-p':3800,'bal-accDepr-p':400,'bal-intangibles-p':250,'bal-goodwill-p':0,'bal-ltInvestments-p':150,'bal-otherNCA-p':60,
+    'bal-shortDebt-p':500,'bal-payables-p':650,'bal-taxPayable-p':120,'bal-laborPayable-p':70,'bal-deferredRevCP-p':0,'bal-otherCL-p':100,
+    'bal-longDebt-p':2000,'bal-deferredTax-p':60,'bal-pensionLiab-p':90,'bal-otherNCL-p':80,
+    'bal-capitalStock-p':1500,'bal-premium-p':200,'bal-reserves-p':250,'bal-retainedEarnings-p':745,'bal-otherEq-p':0,
+    'pyg-revenue-c':8500,'pyg-otherRevenue-c':120,'pyg-cogs-c':5200,'pyg-selling-c':800,'pyg-admin-c':650,'pyg-depreciation-c':320,'pyg-provision-c':50,
+    'pyg-interestExp-c':220,'pyg-interestInc-c':30,'pyg-fxGain-c':0,'pyg-otherNonOp-c':20,'pyg-taxes-c':250,'pyg-dividends-c':150,
+    'pyg-revenue-p':7800,'pyg-otherRevenue-p':80,'pyg-cogs-p':4900,'pyg-selling-p':750,'pyg-admin-p':600,'pyg-depreciation-p':290,'pyg-provision-p':40,
+    'pyg-interestExp-p':200,'pyg-interestInc-p':20,'pyg-fxGain-p':0,'pyg-otherNonOp-p':15,'pyg-taxes-p':210,'pyg-dividends-p':120,
+  };
+  Object.entries(D).forEach(([id,v])=>{const e=document.getElementById(id);if(e)e.value=v;});
+  document.getElementById('f-nombre').value='Procesadora del Valle SAS';
+  document.getElementById('f-sector').value='manufactura';
+  document.getElementById('f-moneda').value='COP';
+  document.getElementById('f-unidad').value='1000';
+  document.getElementById('f-emp').value='85';
+  document.getElementById('f-consultor').value='Consultor Financiero';
+  recalc('bal','b');recalc('pyg','p');
+  // Re-run analysis when profile fields change (sector, year, tax rate, employees, currency, unit)
+  ['f-sector','f-anio','f-tax','f-emp','f-moneda','f-unidad'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.addEventListener('change',()=>{if(S.analyzed) runAnalysis();});
+  });
+  ['f-tax','f-emp','f-anio'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.addEventListener('input',()=>{clearTimeout(el._debounce);el._debounce=setTimeout(()=>{if(S.analyzed) runAnalysis();},600);});
+  });
+  // Auto-run analysis with demo data so all tabs show content on first load
+  setTimeout(()=>{runAnalysis();},100);
+});
+</script>
+</body>
+</html>
